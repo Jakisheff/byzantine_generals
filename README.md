@@ -11,7 +11,9 @@
 - **Project:** Catch Me If You Can (Byzantine Generals: Q-Day)
 - **Category:** Category V — Games & Entertainment
 - **License:** MIT (vendored Bonsai files remain Apache-2.0, see `bonsai/`)
-- **Team:** Jakisheff (solo)
+- **Team (2 members):**
+  - Amir Zhakyshev · GitHub [Jakisheff](https://github.com/Jakisheff)
+  - Kanat Tazhikhan · GitHub [Kanat06](https://github.com/Kanat06)
 
 ## 2. Problem and Solution
 
