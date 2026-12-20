@@ -93,6 +93,8 @@ def main():
         print("distinct nonces: key recovered (unexpected)")
     except ValueError as e:
         print("distinct nonces: no recovery,", e)
+    forged_ok = verify(q, h("surrender"), *sign(d2, h("surrender"), secrets.randbelow(N - 1) + 1))
+    assert d2 == d and forged_ok, "repeated-nonce recovery failed"
 
 
 if __name__ == "__main__":

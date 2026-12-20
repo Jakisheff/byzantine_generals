@@ -11,7 +11,7 @@ echo
 echo "== [2/3] Bonsai (ZIP 274, ZPQ-B2SB-160): 36 labelled KAT cases + live mutants =="
 python3 bonsai_host_check.py
 echo
-echo "== [3/3] Deterministic game replay, seed 42, proven byte-for-byte =="
+echo "== [3/3] Deterministic game replay, seed 42, verified byte-for-byte =="
 python3 play.py --seed 42 --auto --verify-replay
 echo
 echo "PASS: ECDSA attack reproduced; Bonsai KAT reproduced; game replay deterministic."

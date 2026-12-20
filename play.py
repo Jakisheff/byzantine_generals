@@ -14,9 +14,9 @@ Finale   commander trophy, a live-verified Bonsai receipt, and a ZIP 321 payment
 
 Standard library only. Offline. `--seed N --auto` replays deterministically: two runs with the
 same seed are byte-for-byte identical (timings are printed only in interactive mode).
+Every attack and every check is asserted: a failure exits non-zero, so `check.sh` cannot pass silently.
 """
 import argparse
-import urllib.parse
 import contextlib
 import hashlib
 import io
@@ -25,6 +25,7 @@ import secrets
 import sys
 import time
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
@@ -35,6 +36,7 @@ from verify import verify as bonsai_verify  # noqa: E402  vendored second ZPQ-B2
 
 GESTURES = ("Assault", "Flank", "Retreat")
 BEATS = {"Assault": "Retreat", "Flank": "Assault", "Retreat": "Flank"}  # X beats BEATS[X]
+COUNTER = {v: k for k, v in BEATS.items()}                              # COUNTER[X] beats X
 TESTNET_T_ADDR = "tmEmfQJKGxoKrEEE2PQi9as6WFRo2js63co"  # public NU8 testnet transparent address, test credits only
 KAT_PATH = ROOT / "bonsai" / "vectors" / "kat.json"
 
@@ -62,10 +64,8 @@ def load_kat():
 
 
 def run(seed=None, auto=False):
-    lines = []
-
     def say(s=""):
-        lines.append(s)
+        print(s)
 
     rng = DRBG(seed) if seed is not None else None
     randbelow = (lambda n: rng.below(n)) if rng is not None else (lambda n: secrets.randbelow(n))
@@ -79,46 +79,53 @@ def run(seed=None, auto=False):
             raw = input(prompt).strip().lower()
             if raw in table:
                 return table[raw]
-            print("1/A = Assault, 2/F = Flank, 3/R = Retreat")
+            print("Enter 1/A = Assault, 2/F = Flank, or 3/R = Retreat")
 
-    lines.append("=" * 62)
-    lines.append("CATCH ME IF YOU CAN  ·  Byzantine Generals: Q-Day  ·  category V  ·  Zcash Build Day Astana")
-    lines.append("=" * 62)
+    say("=" * 62)
+    say("CATCH ME IF YOU CAN  ·  Byzantine Generals: Q-Day  ·  category V  ·  Zcash Build Day Astana")
+    say("=" * 62)
     say("You are the commander. Four generals. One is a traitor. The wire is tapped.")
     say("Q-Day, the day quantum computers break today's signatures, is approaching.")
+    say("Rules: Assault beats Retreat · Flank beats Assault · Retreat beats Flank.")
     say()
 
     # ---- Round 0: the transparent ledger --------------------------------------
-    lines.append("-" * 62)
-    lines.append("ROUND 0 · THE TRANSPARENT LEDGER (10s)")
-    lines.append("-" * 62)
-    yours = choose("Your order to the general [1-3]: ")
+    say("-" * 62)
+    say("ROUND 0 · THE TRANSPARENT LEDGER (10s)")
+    say("-" * 62)
+    yours = choose("Your order [1=Assault, 2=Flank, 3=Retreat]: ")
     say(f"You broadcast the order in the clear:  {yours}")
     say("The transparent ledger publishes it instantly: sender, receiver, amount, text.")
-    counter = BEATS[yours]
+    counter = COUNTER[yours]
+    assert BEATS[counter] == yours
     say(f"The traitor general reads it before the deadline and counters with: {counter}")
     say(f"RESULT: {counter} beats {yours}. The assault fails. You lost to a plaintext order.")
     say()
 
     # ---- Round 1: the sealed order ---------------------------------------------
-    lines.append("-" * 62)
-    lines.append("ROUND 1 · THE SEALED ORDER (30s) · commit-reveal, the mechanic of a ZIP 302 memo")
-    lines.append("-" * 62)
+    say("-" * 62)
+    say("ROUND 1 · THE SEALED ORDER (30s) · commit-reveal, the mechanic of a ZIP 302 memo")
+    say("-" * 62)
     general_order = GESTURES[randbelow(3)]
     salt = randbytes(16)
     envelope = hashlib.sha256(general_order.encode() + salt).hexdigest()
     say("Before the deadline both sides publish only an envelope: sha256(order + salt).")
-    say(f"  {envelope}")
-    say("The headquarters sees the FACT of an order: not its text, not the sender.")
-    say("Deadline passes. The orders are revealed and recomputed by the open engine:")
     if auto:
-        yours1 = next(g for g in GESTURES if BEATS[g] == general_order)
+        yours1 = COUNTER[general_order]
     else:
-        yours1 = choose("Your sealed order [1-3]: ")
+        yours1 = choose("Your sealed order [1=Assault, 2=Flank, 3=Retreat]: ")
+    your_salt = randbytes(16)
+    your_envelope = hashlib.sha256(yours1.encode() + your_salt).hexdigest()
+    say(f"  general's envelope: {envelope}")
+    say(f"  your envelope:      {your_envelope}")
+    say("The headquarters sees the FACT of both orders: not their text, not the sender.")
+    say("Deadline passes. Both orders are revealed and recomputed by the open engine:")
     say(f"  your sealed order: {yours1}")
     say(f"  general's order:   {general_order}")
-    say(f"  envelope check:    sha256({general_order} + salt) == published envelope: "
-        f"{hashlib.sha256(general_order.encode() + salt).hexdigest() == envelope}")
+    gen_ok = hashlib.sha256(general_order.encode() + salt).hexdigest() == envelope
+    you_ok = hashlib.sha256(yours1.encode() + your_salt).hexdigest() == your_envelope
+    assert gen_ok and you_ok
+    say(f"  envelope checks passed: general={gen_ok}, commander={you_ok}")
     if yours1 == general_order:
         outcome = "draw"
     elif BEATS[yours1] == general_order:
@@ -129,9 +136,9 @@ def run(seed=None, auto=False):
     say()
 
     # ---- Round 2: broken implementation ----------------------------------------
-    lines.append("-" * 62)
-    lines.append("ROUND 2 · THE HOLE AROUND THE MATHEMATICS (30s) · live ECDSA repeated-nonce attack")
-    lines.append("-" * 62)
+    say("-" * 62)
+    say("ROUND 2 · THE HOLE AROUND THE MATHEMATICS (30s) · live ECDSA repeated-nonce attack")
+    say("-" * 62)
     say("The enemy does not break the math. He breaks the implementation, like the Sony PS3 bug.")
     d = randbelow(N - 1) + 1
     q = mul(d, G)
@@ -144,9 +151,11 @@ def run(seed=None, auto=False):
     d_recovered = recover_key_from_repeated_nonce(h1, sig1, h2, sig2)
     t1 = time.perf_counter()
     forged = sign(d_recovered, ecdsa_h("surrender"), randbelow(N - 1) + 1)
-    say(f"Private key recovered from the two public signatures: {d_recovered == d}")
-    say(f"The recovered key forges a valid order 'surrender': "
-        f"{ecdsa_verify(q, ecdsa_h('surrender'), *forged)}")
+    recovered_ok = d_recovered == d
+    forged_ok = ecdsa_verify(q, ecdsa_h("surrender"), *forged)
+    assert recovered_ok and forged_ok
+    say(f"Private key recovered from the two public signatures: {recovered_ok}")
+    say(f"The recovered key forges a valid order 'surrender': {forged_ok}")
     if not auto:
         say(f"first recovery: {(t1 - t0) * 1000:.4f} ms (pure Python, this machine)")
     else:
@@ -158,9 +167,9 @@ def run(seed=None, auto=False):
     say()
 
     # ---- Round 3: Q-Day ----------------------------------------------------------
-    lines.append("-" * 62)
-    lines.append("ROUND 3 · Q-DAY (20s) · post-quantum receipts: Bonsai, ZIP 274 (ZPQ-B2SB-160)")
-    lines.append("-" * 62)
+    say("-" * 62)
+    say("ROUND 3 · Q-DAY (20s) · post-quantum receipts: Bonsai, ZIP 274 (ZPQ-B2SB-160)")
+    say("-" * 62)
     cases = load_kat()
     valid = [c for c in cases if c["valid"]]
     attacks = [c for c in cases if not c["valid"]]
@@ -169,9 +178,10 @@ def run(seed=None, auto=False):
     ok = bonsai_verify(bytes.fromhex(fixture["public_key"]), bytes.fromhex(fixture["message"]),
                        bytes.fromhex(fixture["signature"]), bytes.fromhex(fixture["context"]))
     t3 = time.perf_counter()
+    assert ok
     say("NSA alert: a quantum adversary forges elliptic-curve signatures. Receipts move to Bonsai.")
     say(f"Vendored KAT: {len(cases)} labelled vectors, {len(valid)} valid accepted, {len(attacks)} attacks rejected.")
-    say(f"Live verification of the commander's receipt: {'VERIFIED' if ok else 'REJECTED'}")
+    say("Live verification of the commander's receipt: VERIFIED")
     if not auto:
         say(f"verification time: {(t3 - t2) * 1000:.3f} ms (Python verifier, this machine)")
     else:
@@ -180,13 +190,14 @@ def run(seed=None, auto=False):
     mutant[len(mutant) // 2] ^= 1
     rejected = not bonsai_verify(bytes.fromhex(fixture["public_key"]), bytes.fromhex(fixture["message"]),
                                  bytes(mutant), bytes.fromhex(fixture["context"]))
-    say(f"Flipped-bit forgery of the receipt rejected: {rejected}")
+    assert rejected
+    say("Flipped-bit forgery of the receipt rejected: True")
     say()
 
     # ---- Finale --------------------------------------------------------------------
-    lines.append("=" * 62)
-    lines.append("FINALE · FIELD CERTIFICATE OF THE COMMANDER")
-    lines.append("=" * 62)
+    say("=" * 62)
+    say("FINALE · FIELD CERTIFICATE OF THE COMMANDER")
+    say("=" * 62)
     say("        ___________")
     say("       '=========_=='")
     say("         .-:'  |  \\___")
@@ -194,13 +205,13 @@ def run(seed=None, auto=False):
     say("        | ::|  |   |  |")
     say("        |_::|  \\___|__|")
     say("You sealed the order, kept the spending key, and survived Q-Day.")
-    message = urllib.parse.quote("Q-Day commander: replayable evidence, not reports you have to trust")
+    msg = quote("Q-Day commander: replayable evidence, not reports you have to trust", safe="")
     say("ZIP 321 payment URI (NU8 testnet, transparent, TEST CREDITS ONLY):")
-    say(f"  zcash:{TESTNET_T_ADDR}?amount=0.001&message={message}")
+    say(f"  zcash:{TESTNET_T_ADDR}?amount=0.001&message={msg}")
+    say("  (ZIP 321 `message` is used for transparent addresses; `memo` applies to shielded receivers only.)")
     say("No live NU8 shielded broadcast in this build: wallet tooling targets NU7 only (README, Section 6).")
     say()
     say("Replayable evidence of agent decisions: not reports you have to trust.")
-    return "\n".join(lines) + "\n"
 
 
 def main():
@@ -208,7 +219,7 @@ def main():
     ap.add_argument("--seed", type=str, default=None, help="deterministic seed for replay")
     ap.add_argument("--auto", action="store_true", help="no interactive input; scripted replay")
     ap.add_argument("--verify-replay", action="store_true",
-                    help="run the seed twice in-process and prove byte-for-byte identity")
+                    help="run the seed twice in-process and verify byte-for-byte identity")
     args = ap.parse_args()
 
     if args.verify_replay:
@@ -218,14 +229,14 @@ def main():
         for _ in range(2):
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
-                print(run(seed=args.seed, auto=True), end="")
+                run(seed=args.seed, auto=True)
             outs.append(buf.getvalue())
         same = outs[0] == outs[1]
         print(f"replay runs identical: {same}")
         print(f"replay sha256: {hashlib.sha256(outs[0].encode()).hexdigest()}")
         return 0 if same else 1
 
-    print(run(seed=args.seed, auto=args.auto), end="")
+    run(seed=args.seed, auto=args.auto)
     return 0
 
 

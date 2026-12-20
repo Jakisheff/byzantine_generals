@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Judge-side Bonsai (ZIP 274, ZPQ-B2SB-160) check: all labelled KAT cases plus a live mutant.
+"""Judge-side Bonsai (ZIP 274, ZPQ-B2SB-160) check: all labelled KAT cases plus live mutants.
 
 Vendored from the valargroup/bonsai reference vector set (Apache-2.0); the Python verifier
-is the independently written second implementation.
+is the independently written second implementation. The overall PASS requires both:
+agreement with every reference label AND rejection of every live mutant.
 """
 import json
 import sys
@@ -37,19 +38,22 @@ def main():
 
     base = next(c for c in CASES if c["valid"] and c["name"].startswith("fixture-key-message"))
     other = next(c for c in CASES if c is not base)
-    sig = bytes.fromhex(base["message"]) and bytes.fromhex(base["signature"])
+    sig = bytes.fromhex(base["signature"])
     flipped = sig[: len(sig) // 2] + bytes([sig[len(sig) // 2] ^ 1]) + sig[len(sig) // 2 + 1:]
     mutants = (
         ("one flipped bit in the middle of the signature", bytes.fromhex(base["message"]), flipped),
         ("signature shortened by one byte", bytes.fromhex(base["message"]), sig[:-1]),
         ("signature of another message", bytes.fromhex(other["message"]), sig),
     )
+    mutants_ok = True
     for label, message, signature in mutants:
         accepted = verify(bytes.fromhex(base["public_key"]), message, signature,
                           bytes.fromhex(base["context"]))
+        if accepted:
+            mutants_ok = False
         print(f"mutant rejected ({label}): {not accepted}")
 
-    ok = not mismatches
+    ok = (not mismatches) and mutants_ok
     print("BONSAI:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
