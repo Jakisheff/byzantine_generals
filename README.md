@@ -54,6 +54,8 @@ To play in the offline browser UI (same Python standard library, live calls to `
 python3 ui.py
 ```
 
+A standalone single-file browser edition (open the file directly in a browser, no server): `catch_me_if_you_can_chimera_vector_edition.html`. Rounds 0-2 are computed in the page (SHA-256 via WebCrypto, secp256k1 in JS BigInt). Round 3 is a labelled re-enactment of the Bonsai results measured offline: a static page cannot run the verifier, so the live check is `bash check.sh` or `python3 ui.py`.
+
 To verify byte-for-byte deterministic replay (runs the seed twice in-process and compares):
 
 ```bash

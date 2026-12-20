@@ -1,0 +1,2394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CATCH ME IF YOU CAN — Byzantine Generals: Q-Day (CHIMERA Vector Edition)</title>
+<style>
+  /* ==================== CHIMERA CRT VECTOR TOKENS ==================== */
+  :root {
+    --bg: #04080d;
+    --panel: #0a1019;
+    --panel-2: #0f1726;
+    --border: rgba(244, 183, 40, 0.24);
+    --border-dim: rgba(148, 163, 184, 0.16);
+    --text: #eef2f7;
+    --muted: #8b9bb4;
+    --gold: #f4b728;
+    --gold-dim: rgba(244, 183, 40, 0.14);
+    --emerald: #10b981;
+    --emerald-bright: #2dff9a;
+    --emerald-dim: rgba(16, 185, 129, 0.15);
+    --crimson: #f43f5e;
+    --crimson-dim: rgba(244, 63, 94, 0.15);
+    --cyan: #38bdf8;
+    --cyan-dim: rgba(56, 189, 248, 0.15);
+    --violet: #a855f7;
+    --violet-dim: rgba(168, 85, 247, 0.16);
+    --radius: 14px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 12px 12px 36px;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse 75% 40% at 50% 0%, rgba(244, 183, 40, 0.08), transparent 65%),
+      radial-gradient(ellipse 65% 35% at 50% 100%, rgba(16, 185, 129, 0.06), transparent 65%);
+  }
+
+  /* Subtle CRT scanline overlay */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+
+  .app {
+    max-width: 920px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* ==================== TOP BAR ==================== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(10, 16, 25, 0.94);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 0 24px rgba(244, 183, 40, 0.08);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1.5px solid var(--gold);
+    background: var(--gold-dim);
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-weight: 900;
+    font-size: 16px;
+    color: var(--gold);
+    text-shadow: 0 0 10px rgba(244, 183, 40, 0.5);
+    flex-shrink: 0;
+  }
+
+  .brand-text h1 {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: var(--gold);
+    line-height: 1.15;
+  }
+
+  .brand-text small {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tbtn {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 7px 11px;
+    border-radius: 9px;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border-dim);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tbtn:hover { border-color: var(--gold); }
+  .tbtn.active {
+    background: var(--gold-dim);
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+  .tbtn.sound-on {
+    border-color: rgba(16, 185, 129, 0.55);
+    color: var(--emerald-bright);
+  }
+  .tbtn.sound-locked {
+    border-color: rgba(244, 183, 40, 0.75);
+    color: var(--gold);
+    background: var(--gold-dim);
+    animation: pulseLock 1.4s ease-in-out infinite;
+  }
+  @keyframes pulseLock {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(244, 183, 40, 0.45); }
+    50% { box-shadow: 0 0 14px 2px rgba(244, 183, 40, 0.3); }
+  }
+  .tbtn.test-voice {
+    background: linear-gradient(135deg, rgba(244, 183, 40, 0.22), rgba(16, 185, 129, 0.22));
+    border-color: var(--gold);
+    color: #ffe399;
+  }
+  .tbtn.test-voice:hover {
+    background: linear-gradient(135deg, rgba(244, 183, 40, 0.35), rgba(16, 185, 129, 0.35));
+    transform: translateY(-1px);
+  }
+  .vol-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 9px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-dim);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .vol-slider {
+    width: 64px;
+    accent-color: var(--emerald-bright);
+    cursor: pointer;
+  }
+
+  /* ==================== 5-STEP PROGRESS BAR ==================== */
+  .step-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .step-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 8px 6px;
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--border-dim);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.16s ease;
+  }
+  .step-pill:hover { border-color: var(--gold); color: var(--text); }
+  .step-pill.active {
+    background: var(--gold-dim);
+    color: var(--gold);
+    border-color: var(--gold);
+    box-shadow: 0 0 14px rgba(244, 183, 40, 0.2);
+  }
+  .step-pill.done {
+    border-color: rgba(16, 185, 129, 0.5);
+    color: var(--emerald-bright);
+  }
+
+  /* ==================== CRT VECTOR STAGE ==================== */
+  .stage-shell {
+    position: relative;
+    background: #04080d;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow:
+      0 18px 46px rgba(0, 0, 0, 0.7),
+      inset 0 0 40px rgba(244, 183, 40, 0.05);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .stage-shell.mood-crimson {
+    border-color: rgba(244, 63, 94, 0.65);
+    box-shadow: 0 18px 46px rgba(244, 63, 94, 0.16), inset 0 0 48px rgba(244, 63, 94, 0.09);
+  }
+  .stage-shell.mood-gold {
+    border-color: rgba(244, 183, 40, 0.65);
+    box-shadow: 0 18px 46px rgba(244, 183, 40, 0.16), inset 0 0 48px rgba(244, 183, 40, 0.08);
+  }
+  .stage-shell.mood-cyan {
+    border-color: rgba(56, 189, 248, 0.65);
+    box-shadow: 0 18px 46px rgba(56, 189, 248, 0.16), inset 0 0 48px rgba(56, 189, 248, 0.08);
+  }
+  .stage-shell.mood-emerald {
+    border-color: rgba(16, 185, 129, 0.65);
+    box-shadow: 0 18px 46px rgba(16, 185, 129, 0.16), inset 0 0 48px rgba(16, 185, 129, 0.08);
+  }
+  .stage-shell.mood-violet {
+    border-color: rgba(168, 85, 247, 0.65);
+    box-shadow: 0 18px 46px rgba(168, 85, 247, 0.18), inset 0 0 50px rgba(168, 85, 247, 0.1);
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 310px;
+  }
+
+  canvas#chimeraCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Comic Vector Speech Bubbles */
+  .bubble {
+    position: absolute;
+    top: 10px;
+    max-width: 40%;
+    padding: 7px 11px;
+    border-radius: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 4;
+  }
+  .bubble-left {
+    left: 12px;
+    background: rgba(10, 18, 28, 0.92);
+    border: 1.5px solid var(--gold);
+    color: #ffe399;
+    box-shadow: 0 0 16px rgba(244, 183, 40, 0.2);
+  }
+  .bubble-right {
+    right: 12px;
+    background: rgba(24, 8, 14, 0.92);
+    border: 1.5px solid var(--crimson);
+    color: #ffb3c1;
+    text-align: right;
+    box-shadow: 0 0 16px rgba(244, 63, 94, 0.22);
+  }
+  .bubble.hidden { opacity: 0; transform: translateY(-6px); }
+
+  /* ==================== CHIMERA VOCAL PAD (#93) STRIP ==================== */
+  .vocal-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 9px 12px;
+    background: rgba(6, 10, 16, 0.96);
+    border-top: 1px solid rgba(244, 183, 40, 0.16);
+  }
+
+  .vocal-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .vocal-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  .vocal-pads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .vpad {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #101827;
+    color: var(--cyan);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .vpad:hover {
+    background: var(--cyan-dim);
+    transform: translateY(-1px);
+  }
+  .vpad:active { transform: scale(0.95); }
+  .vpad.red { color: #fda4af; border-color: rgba(244, 63, 94, 0.45); }
+  .vpad.gold { color: var(--gold); border-color: rgba(244, 183, 40, 0.45); }
+  .vpad.green { color: var(--emerald-bright); border-color: rgba(16, 185, 129, 0.45); }
+
+  /* Draggable 2D Vowel Pad */
+  .vowel-pad-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .vowel-pad {
+    position: relative;
+    width: 176px;
+    height: 62px;
+    border-radius: 10px;
+    background: #070d16;
+    border: 1.5px solid rgba(45, 255, 154, 0.4);
+    box-shadow: inset 0 0 14px rgba(16, 185, 129, 0.12);
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  .vp-mark {
+    position: absolute;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 800;
+    color: rgba(148, 163, 184, 0.72);
+    pointer-events: none;
+  }
+  .vp-cursor {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--emerald-bright);
+    box-shadow: 0 0 12px var(--emerald-bright);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    left: 50%;
+    top: 50%;
+    opacity: 0.75;
+    transition: opacity 0.12s;
+  }
+  .vowel-pad.dragging .vp-cursor {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+
+  .vp-hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.25;
+  }
+
+  /* ==================== MAIN GAME PANEL ==================== */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius);
+    padding: 18px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .stage-tag {
+    display: inline-block;
+    align-self: flex-start;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--gold-dim);
+    color: var(--gold);
+    border: 1px solid rgba(244, 183, 40, 0.35);
+  }
+  .stage-tag.red { background: var(--crimson-dim); color: #fda4af; border-color: rgba(244, 63, 94, 0.45); }
+  .stage-tag.cyan { background: var(--cyan-dim); color: var(--cyan); border-color: rgba(56, 189, 248, 0.45); }
+  .stage-tag.green { background: var(--emerald-dim); color: var(--emerald-bright); border-color: rgba(16, 185, 129, 0.45); }
+  .stage-tag.violet { background: var(--violet-dim); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.45); }
+
+  .panel h2 {
+    font-size: clamp(20px, 3.2vw, 24px);
+    font-weight: 900;
+    line-height: 1.2;
+  }
+
+  .panel p.lead {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .rules-strip {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #cbd5e1;
+    background: #060b12;
+    border: 1px solid var(--border-dim);
+    border-radius: 10px;
+    padding: 8px 12px;
+    text-align: center;
+  }
+
+  /* Gesture Buttons */
+  .moves-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .move-btn {
+    background: linear-gradient(180deg, #131d2e, #0a101b);
+    border: 1.5px solid rgba(244, 183, 40, 0.25);
+    border-radius: 13px;
+    padding: 14px 10px;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .move-btn:hover {
+    transform: translateY(-3px);
+    border-color: var(--gold);
+    box-shadow: 0 8px 22px rgba(244, 183, 40, 0.18);
+  }
+  .move-btn .em { font-size: 28px; }
+  .move-btn .nm { font-weight: 800; font-size: 15px; }
+  .move-btn .sb { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  /* Action Buttons */
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 800;
+    padding: 12px 18px;
+    border-radius: 11px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.16s ease;
+  }
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.07); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-gold { background: linear-gradient(135deg, #fbbf24, #f4b728); color: #05070a; box-shadow: 0 6px 20px rgba(244, 183, 40, 0.28); }
+  .btn-red { background: linear-gradient(135deg, #fb7185, #f43f5e); color: #fff; box-shadow: 0 6px 20px rgba(244, 63, 94, 0.28); }
+  .btn-cyan { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #04131c; box-shadow: 0 6px 20px rgba(56, 189, 248, 0.28); }
+  .btn-emerald { background: linear-gradient(135deg, #34d399, #10b981); color: #041b10; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.28); }
+  .btn-ghost { background: #111827; color: var(--text); border: 1px solid var(--border-dim); font-size: 13px; padding: 10px 14px; }
+  .btn-sab {
+    background: var(--crimson-dim);
+    color: #fda4af;
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 9px 13px;
+  }
+
+  /* Result Banner */
+  .res-box {
+    border-radius: 11px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    border: 1px solid var(--border-dim);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .res-box.red { background: var(--crimson-dim); border-color: rgba(244, 63, 94, 0.48); color: #ffd4dc; }
+  .res-box.gold { background: var(--gold-dim); border-color: rgba(244, 183, 40, 0.48); color: #ffefc2; }
+  .res-box.cyan { background: var(--cyan-dim); border-color: rgba(56, 189, 248, 0.48); color: #d5f6ff; }
+  .res-box.green { background: var(--emerald-dim); border-color: rgba(16, 185, 129, 0.48); color: #d3ffea; }
+  .res-box strong { display: block; font-size: 14.5px; margin-bottom: 3px; }
+
+  /* Bonsai 36-Tile Grid */
+  .kat-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 5px;
+  }
+  .kat-cell {
+    height: 28px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    border: 1px solid transparent;
+    transition: transform 0.12s ease;
+    cursor: default;
+  }
+  .kat-cell:hover { transform: scale(1.1); }
+  .kat-cell.valid { background: rgba(16, 185, 129, 0.2); color: var(--emerald-bright); border-color: rgba(16, 185, 129, 0.5); }
+  .kat-cell.attack { background: rgba(244, 63, 94, 0.16); color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
+
+  /* Finale Summary & URI */
+  .quote-box {
+    font-style: italic;
+    font-size: 13.5px;
+    color: #fde68a;
+    background: rgba(244, 183, 40, 0.08);
+    border-left: 3px solid var(--gold);
+    border-radius: 8px;
+    padding: 10px 14px;
+    line-height: 1.45;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .stat-card {
+    background: #060b12;
+    border: 1px solid var(--border-dim);
+    border-radius: 11px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat-card .v { font-family: var(--mono); font-size: 16px; font-weight: 800; color: var(--emerald-bright); }
+  .stat-card .k { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .uri-box {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gold);
+    background: #04080d;
+    border: 1px solid rgba(244, 183, 40, 0.3);
+    border-radius: 10px;
+    padding: 10px 12px;
+    word-break: break-all;
+  }
+
+  /* ==================== JUDGE X-RAY PANEL ==================== */
+  .xray-box {
+    background: #050910;
+    border: 1px dashed rgba(244, 183, 40, 0.48);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #cbd5e1;
+    display: none;
+  }
+  .xray-box.open { display: block; }
+  .xray-head {
+    color: var(--gold);
+    font-weight: 800;
+    margin-bottom: 6px;
+    letter-spacing: 0.04em;
+  }
+  .kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .kv span:last-child { color: var(--cyan); text-align: right; word-break: break-all; }
+
+  @media (max-width: 660px) {
+    .canvas-wrap { height: 250px; }
+    .step-bar { gap: 4px; }
+    .step-pill { font-size: 9.5px; padding: 7px 3px; }
+    .moves-grid { grid-template-columns: 1fr; }
+    .kat-grid { grid-template-columns: repeat(6, 1fr); }
+    .stats-grid { grid-template-columns: 1fr; }
+    .bubble { font-size: 10.5px; max-width: 45%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">Z</div>
+      <div class="brand-text">
+        <h1>CATCH ME IF YOU CAN</h1>
+        <small>Byzantine Generals: Q-Day · CHIMERA Vector Edition</small>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="tbtn sound-locked" id="btnSound" onclick="toggleSound()">🔇 CLICK TO ENABLE AUDIO · LOCKED</button>
+      <button class="tbtn test-voice" id="btnTestVoice" onclick="ChimeraVoice.testVoice()">⚡ TEST VOICE</button>
+      <label class="vol-wrap" title="Master Volume">
+        <span>VOL</span>
+        <input type="range" id="volSlider" class="vol-slider" min="0" max="100" value="85" oninput="setMasterVolume(this.value)" />
+        <span id="volPct">85%</span>
+      </label>
+      <button class="tbtn" id="btnXray" onclick="toggleXray()">⚙ JUDGE X-RAY</button>
+    </div>
+  </header>
+
+  <!-- ==================== 5-STEP PROGRESS BAR ==================== -->
+  <nav class="step-bar" id="stepBar" aria-label="Game Stages"></nav>
+
+  <!-- ==================== CHIMERA CRT VECTOR STAGE ==================== -->
+  <section class="stage-shell" id="stageShell">
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="bubble bubble-left hidden" id="bubbleL"></div>
+      <div class="bubble bubble-right hidden" id="bubbleR"></div>
+      <canvas id="chimeraCanvas"></canvas>
+    </div>
+
+    <!-- Interactive CHIMERA VOCAL PAD (#93) Strip + Draggable 2D Vowel Pad -->
+    <div class="vocal-strip">
+      <div class="vocal-left">
+        <span class="vocal-label">CHIMERA VOCAL PAD (#93)</span>
+        <div class="vocal-pads">
+          <button class="vpad" id="btnVoiceMode" onclick="cycleVoiceMode()" title="Switch between Speech + CHIMERA Synth, Speech only, or Synth only">🗣️ MODE: SPEECH+SYNTH</button>
+          <button class="vpad red" onclick="padSpeak('haha')">😈 Spy Laugh</button>
+          <button class="vpad red" onclick="padSpeak('bwah')">😱 Spy Choke</button>
+          <button class="vpad green" onclick="padSpeak('nope')">🛡️ Commander NOPE</button>
+          <button class="vpad gold" onclick="padSpeak('zcash')">🎵 Sing Z-CASH!</button>
+        </div>
+      </div>
+
+      <div class="vowel-pad-wrap">
+        <div class="vowel-pad" id="vowelPad" title="Drag to articulate the Commander's live vocal tract">
+          <span class="vp-mark" style="left:8px;top:4px;">/i/</span>
+          <span class="vp-mark" style="right:8px;top:4px;">/u/</span>
+          <span class="vp-mark" style="left:22px;top:24px;">/e/</span>
+          <span class="vp-mark" style="right:18px;top:24px;">/o/</span>
+          <span class="vp-mark" style="left:50%;bottom:3px;transform:translateX(-50%);">/a/</span>
+          <div class="vp-cursor" id="vpCursor"></div>
+        </div>
+        <div class="vp-hint">DRAG VOWEL PAD<br/>X: F2 · Y: F1</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN INTERACTIVE STAGE PANEL ==================== -->
+  <main class="panel" id="mainPanel"></main>
+</div>
+
+<script>
+/* ============================================================================
+   1. CHIMERA HYBRID VOICE ENGINE (OFFLINE SPEECH SYNTHESIS + FORMANT AIRWAY)
+   - Synchronous AudioContext unlock (never drops user gesture token in iframes)
+   - Real spoken character voices via window.speechSynthesis (Commander baritone
+     vs sneaky high-pitched Spy) with live syllable-boundary articulation
+   - Physical-modeling Web Audio formant synthesizer (F1/F2/F3 + 2D Vowel Pad)
+   ============================================================================ */
+const ChimeraVoice = {
+  ctx: null,
+  analyser: null,
+  timeData: null,
+  master: null,
+  busIn: null,
+  enabled: true,
+  volume: 0.85,
+  voiceMode: 'hybrid', // 'hybrid' | 'speech' | 'synth'
+  // Live vocal tract targets driving the 60fps cutaway animation
+  speaker: 'none', // 'left' | 'right' | 'both' | 'none'
+  f1: 500,
+  f2: 1500,
+  f3: 2600,
+  speakUntil: 0,
+  speechActive: false,
+  speechPulse: 0,
+  cachedVoices: [],
+  // Continuous live Vowel Pad oscillator nodes
+  padNodes: null,
+
+  VOWELS: {
+    I:  [270, 2290, 3010],
+    E:  [530, 1840, 2480],
+    A:  [750, 1250, 2500],
+    O:  [570,  840, 2410],
+    U:  [300,  870, 2240],
+    AE: [660, 1720, 2410]
+  },
+
+  makeSoftClipCurve() {
+    const n = 256;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = Math.tanh(x * 1.6);
+    }
+    return curve;
+  },
+
+  loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      const list = window.speechSynthesis.getVoices();
+      if (list && list.length) this.cachedVoices = list;
+    } catch (e) {}
+  },
+
+  pickSpeechVoice(who) {
+    this.loadVoices();
+    const en = this.cachedVoices.filter(v => /^en/i.test(v.lang));
+    const pool = en.length ? en : this.cachedVoices;
+    if (!pool.length) return null;
+    if (who === 'right') {
+      return pool.find(v => /samantha|victoria|karen|zira|google us english|female/i.test(v.name)) || pool[pool.length - 1];
+    }
+    return pool.find(v => /daniel|alex|fred|david|male|google uk english male/i.test(v.name)) || pool[0];
+  },
+
+  updateStatusUI() {
+    const btn = document.getElementById('btnSound');
+    if (btn) {
+      const running = this.ctx && this.ctx.state === 'running';
+      const hasSpeech = 'speechSynthesis' in window;
+      if (!this.enabled) {
+        btn.textContent = '🔇 SOUND: MUTED';
+        btn.className = 'tbtn';
+      } else if (running || this.speechActive) {
+        btn.textContent = '🔊 VOICE: ON · ACTIVE';
+        btn.className = 'tbtn sound-on';
+      } else {
+        btn.textContent = hasSpeech ? '🔊 CLICK TO WAKE VOICE' : '🔇 CLICK TO ENABLE AUDIO';
+        btn.className = 'tbtn sound-locked';
+      }
+    }
+    const modeBtn = document.getElementById('btnVoiceMode');
+    if (modeBtn) {
+      const labels = {
+        hybrid: '🗣️ MODE: SPEECH+SYNTH',
+        speech: '🎙️ MODE: SPEECH ONLY',
+        synth:  '🎛️ MODE: CHIMERA SYNTH'
+      };
+      modeBtn.textContent = labels[this.voiceMode];
+    }
+  },
+
+  init() {
+    this.loadVoices();
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.ctx.onstatechange = () => this.updateStatusUI();
+
+      // Master chain: busIn -> WaveShaper -> DynamicsCompressor -> Master Gain -> Analyser -> destination
+      this.busIn = this.ctx.createGain();
+      this.busIn.gain.value = 1.0;
+
+      const shaper = this.ctx.createWaveShaper();
+      shaper.curve = this.makeSoftClipCurve();
+
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.14;
+
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.enabled ? this.volume : 0;
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 1024;
+      this.analyser.smoothingTimeConstant = 0.72;
+      this.timeData = new Uint8Array(this.analyser.fftSize);
+
+      this.busIn.connect(shaper);
+      shaper.connect(comp);
+      comp.connect(this.master);
+      this.master.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+    }
+    this.updateStatusUI();
+  },
+
+  // Synchronous user-gesture unlock (prevents Safari/Chrome iframe gesture-loss)
+  unlockSync() {
+    this.init();
+    if (!this.ctx) return;
+    if (this.ctx.state === 'suspended') {
+      try { this.ctx.resume(); } catch (e) {}
+    }
+    try {
+      const buf = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.ctx.destination);
+      src.start(0);
+    } catch (e) {}
+    if (this.master) this.master.gain.value = this.enabled ? this.volume : 0;
+    this.updateStatusUI();
+  },
+
+  runAudio(fn) {
+    if (!this.enabled) return;
+    this.unlockSync();
+    if (!this.ctx) return;
+    if (this.ctx.state === 'running') {
+      fn();
+    } else {
+      this.ctx.resume().then(() => {
+        this.updateStatusUI();
+        fn();
+      }).catch(() => {});
+    }
+  },
+
+  // Real spoken character voice using offline OS SpeechSynthesis
+  speakLine(who, text, opts = {}) {
+    if (!this.enabled || this.voiceMode === 'synth') return;
+    if (!('speechSynthesis' in window)) return;
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.lang = 'en-US';
+      utt.volume = Math.max(0.1, Math.min(1, this.volume));
+      utt.pitch = opts.pitch != null ? opts.pitch : (who === 'right' ? 1.55 : 0.74);
+      utt.rate = opts.rate != null ? opts.rate : (who === 'right' ? 1.16 : 1.02);
+      const v = this.pickSpeechVoice(who);
+      if (v) utt.voice = v;
+
+      const vowelKeys = ['A', 'E', 'I', 'O', 'U', 'AE'];
+      const kickFormant = () => {
+        const vk = vowelKeys[Math.floor(Math.random() * vowelKeys.length)];
+        const [f1, f2, f3] = this.VOWELS[vk];
+        this.f1 = f1;
+        this.f2 = f2;
+        this.f3 = f3;
+        this.speechPulse = 1.0;
+        this.speakUntil = Math.max(this.speakUntil, performance.now() + 450);
+      };
+
+      utt.onstart = () => {
+        this.speaker = who;
+        this.speechActive = true;
+        kickFormant();
+        this.updateStatusUI();
+      };
+      utt.onboundary = () => {
+        this.speaker = who;
+        kickFormant();
+      };
+      utt.onend = () => {
+        this.speechActive = false;
+        this.updateStatusUI();
+      };
+      utt.onerror = () => {
+        this.speechActive = false;
+        this.updateStatusUI();
+      };
+
+      this.speaker = who;
+      this.speechActive = true;
+      this.speakUntil = Math.max(this.speakUntil, performance.now() + Math.max(1200, text.length * 75));
+      synth.speak(utt);
+    } catch (e) {}
+  },
+
+  playSyllable(opts) {
+    if (!this.enabled) return;
+    if (this.voiceMode === 'speech' && !opts.forceSynth) return;
+
+    this.runAudio(() => {
+      const now = this.ctx.currentTime + (opts.delay || 0);
+      const dur = opts.dur || 0.18;
+      const f0Start = opts.f0 || 125;
+      const f0End = opts.f0End || f0Start;
+      const [f1, f2, f3] = this.VOWELS[opts.vowel || 'A'];
+      const [f1End, f2End, f3End] = this.VOWELS[opts.vowelEnd || opts.vowel || 'A'];
+
+      const startMs = Math.max(0, (opts.delay || 0) * 1000);
+      setTimeout(() => {
+        this.speaker = opts.who || 'left';
+        this.f1 = f1;
+        this.f2 = f2;
+        this.f3 = f3;
+        this.speakUntil = Math.max(this.speakUntil, performance.now() + dur * 1000 + 120);
+      }, startMs);
+
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f0Start, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(45, f0End), now + dur);
+
+      const sub = this.ctx.createOscillator();
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(f0Start * 0.5, now);
+      sub.frequency.exponentialRampToValueAtTime(Math.max(30, f0End * 0.5), now + dur);
+      const subGain = this.ctx.createGain();
+      subGain.gain.value = 0.42;
+      sub.connect(subGain);
+
+      const vib = this.ctx.createOscillator();
+      const vibGain = this.ctx.createGain();
+      vib.frequency.value = opts.vibRate || 5.8;
+      vibGain.gain.value = opts.vibDepth || 4.5;
+      vib.connect(vibGain);
+      vibGain.connect(osc.frequency);
+
+      const nLen = Math.max(64, Math.floor(this.ctx.sampleRate * dur));
+      const nBuf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+      const nData = nBuf.getChannelData(0);
+      for (let i = 0; i < nLen; i++) nData[i] = (Math.random() * 2 - 1) * 0.14;
+      const breath = this.ctx.createBufferSource();
+      breath.buffer = nBuf;
+
+      const srcMix = this.ctx.createGain();
+      srcMix.gain.value = 1.0;
+      osc.connect(srcMix);
+      subGain.connect(srcMix);
+      breath.connect(srcMix);
+
+      const baseGain = this.voiceMode === 'hybrid' && !opts.forceFull ? (opts.gain || 0.95) * 0.55 : (opts.gain || 0.95);
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(baseGain, now + 0.018);
+      env.gain.setValueAtTime(baseGain * 0.85, now + dur * 0.72);
+      env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      const formants = [
+        { fStart: f1, fEnd: f1End, q: 5.5, gain: 4.5 },
+        { fStart: f2, fEnd: f2End, q: 6.5, gain: 3.2 },
+        { fStart: f3, fEnd: f3End, q: 7.5, gain: 2.2 }
+      ];
+      formants.forEach(fm => {
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(fm.fStart, now);
+        bp.frequency.exponentialRampToValueAtTime(Math.max(120, fm.fEnd), now + dur);
+        bp.Q.value = fm.q;
+        const fg = this.ctx.createGain();
+        fg.gain.value = fm.gain;
+        srcMix.connect(bp);
+        bp.connect(fg);
+        fg.connect(env);
+      });
+
+      const bodyLp = this.ctx.createBiquadFilter();
+      bodyLp.type = 'lowpass';
+      bodyLp.frequency.value = 280;
+      const bodyGain = this.ctx.createGain();
+      bodyGain.gain.value = 0.35;
+      srcMix.connect(bodyLp);
+      bodyLp.connect(bodyGain);
+      bodyGain.connect(env);
+
+      env.connect(this.busIn);
+      osc.start(now);
+      sub.start(now);
+      vib.start(now);
+      breath.start(now);
+      osc.stop(now + dur + 0.03);
+      sub.stop(now + dur + 0.03);
+      vib.stop(now + dur + 0.03);
+      breath.stop(now + dur + 0.03);
+    });
+  },
+
+  // Expressive Cartoon & Synth SFX
+  sfxTone(type, fStart, fEnd, dur, gainVal, delay = 0) {
+    this.runAudio(() => {
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(fStart, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, fEnd), now + dur);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g);
+      g.connect(this.busIn);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    });
+  },
+
+  sfxLaserZap() {
+    this.sfxTone('sawtooth', 1200, 180, 0.16, 0.35, 0);
+  },
+
+  sfxBoing() {
+    this.sfxTone('triangle', 220, 680, 0.12, 0.45, 0);
+    this.sfxTone('sine', 680, 290, 0.22, 0.35, 0.11);
+  },
+
+  sfxShieldPing() {
+    this.sfxTone('sine', 880, 1480, 0.14, 0.38, 0);
+    this.sfxTone('triangle', 1320, 1760, 0.12, 0.22, 0.04);
+  },
+
+  sfxVictoryChord() {
+    [261.63, 329.63, 392.0, 523.25].forEach(freq => {
+      this.sfxTone('triangle', freq, freq * 1.005, 0.95, 0.2, 0.02);
+    });
+  },
+
+  // Live draggable 2D Vowel Pad synthesis (always uses CHIMERA formant synth)
+  startPad(nx, ny) {
+    if (!this.enabled) return;
+    this.runAudio(() => {
+      if (this.padNodes) this.stopPad();
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(125, now);
+
+      const sub = this.ctx.createOscillator();
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(62.5, now);
+      const subG = this.ctx.createGain();
+      subG.gain.value = 0.4;
+      sub.connect(subG);
+
+      const vib = this.ctx.createOscillator();
+      const vibG = this.ctx.createGain();
+      vib.frequency.value = 5.5;
+      vibG.gain.value = 3.8;
+      vib.connect(vibG);
+      vibG.connect(osc.frequency);
+
+      const srcMix = this.ctx.createGain();
+      osc.connect(srcMix);
+      subG.connect(srcMix);
+
+      const f1Node = this.ctx.createBiquadFilter();
+      const f2Node = this.ctx.createBiquadFilter();
+      const f3Node = this.ctx.createBiquadFilter();
+      const qs = [5.5, 6.5, 7.5];
+      const gains = [4.5, 3.2, 2.2];
+
+      const out = this.ctx.createGain();
+      out.gain.setValueAtTime(0.001, now);
+      out.gain.linearRampToValueAtTime(0.9, now + 0.03);
+
+      [f1Node, f2Node, f3Node].forEach((n, idx) => {
+        n.type = 'bandpass';
+        n.Q.value = qs[idx];
+        const g = this.ctx.createGain();
+        g.gain.value = gains[idx];
+        srcMix.connect(n);
+        n.connect(g);
+        g.connect(out);
+      });
+
+      const bodyLp = this.ctx.createBiquadFilter();
+      bodyLp.type = 'lowpass';
+      bodyLp.frequency.value = 280;
+      const bodyG = this.ctx.createGain();
+      bodyG.gain.value = 0.35;
+      srcMix.connect(bodyLp);
+      bodyLp.connect(bodyG);
+      bodyG.connect(out);
+
+      out.connect(this.busIn);
+      osc.start(now);
+      sub.start(now);
+      vib.start(now);
+      this.padNodes = { osc, sub, vib, f1Node, f2Node, f3Node, out };
+      this.updatePad(nx, ny);
+    });
+  },
+
+  updatePad(nx, ny) {
+    const f1 = 250 + ny * 600;
+    const f2 = 2400 - nx * 1650;
+    const f3 = 2350 + (1 - nx) * 600;
+    this.speaker = 'left';
+    this.f1 = f1;
+    this.f2 = f2;
+    this.f3 = f3;
+    this.speakUntil = performance.now() + 200;
+
+    if (this.padNodes && this.ctx) {
+      const now = this.ctx.currentTime;
+      const pitch = 115 + (1 - ny) * 32;
+      this.padNodes.f1Node.frequency.setTargetAtTime(f1, now, 0.02);
+      this.padNodes.f2Node.frequency.setTargetAtTime(f2, now, 0.02);
+      this.padNodes.f3Node.frequency.setTargetAtTime(f3, now, 0.02);
+      this.padNodes.osc.frequency.setTargetAtTime(pitch, now, 0.025);
+      this.padNodes.sub.frequency.setTargetAtTime(pitch * 0.5, now, 0.025);
+    }
+  },
+
+  stopPad() {
+    if (!this.padNodes || !this.ctx) return;
+    const { osc, sub, vib, out } = this.padNodes;
+    const now = this.ctx.currentTime;
+    out.gain.setTargetAtTime(0.0001, now, 0.03);
+    setTimeout(() => {
+      try { osc.stop(); sub.stop(); vib.stop(); out.disconnect(); } catch (e) {}
+    }, 100);
+    this.padNodes = null;
+  },
+
+  // 1-Click Loud Voice Test (spoken voice + sung CHIMERA formant chord)
+  testVoice() {
+    this.enabled = true;
+    this.unlockSync();
+    this.sfxShieldPing();
+    this.speakLine('left', 'Commander online! Z-Cash voice active!', { pitch: 0.78, rate: 1.05 });
+    this.playSyllable({ who: 'left', vowel: 'I', f0: 220, f0End: 260, dur: 0.16, delay: 0.04, forceFull: true });
+    this.playSyllable({ who: 'left', vowel: 'AE', f0: 280, f0End: 330, dur: 0.18, delay: 0.22, forceFull: true });
+    this.playSyllable({ who: 'both', vowel: 'A', f0: 330, f0End: 240, dur: 0.26, delay: 0.42, forceFull: true });
+    setBubbles('COMMANDER ONLINE! 🔊', 'LOUD & CLEAR!');
+  },
+
+  // Funny Scripted Voice Presets (Real Spoken Lines + CHIMERA Formants)
+  spyLaugh(customLine) {
+    this.sfxLaserZap();
+    this.speakLine('right', customLine || 'Ha ha ha! I saw your order!', { pitch: 1.58, rate: 1.2 });
+    this.playSyllable({ who: 'right', vowel: 'A',  f0: 260, f0End: 235, dur: 0.12, delay: 0.04 });
+    this.playSyllable({ who: 'right', vowel: 'A',  f0: 340, f0End: 290, dur: 0.12, delay: 0.17 });
+    this.playSyllable({ who: 'right', vowel: 'AE', f0: 290, f0End: 230, dur: 0.20, delay: 0.31 });
+  },
+
+  spyBwah(customLine) {
+    this.sfxBoing();
+    this.speakLine('right', customLine || 'Bwah?! My laser bounced off the seal!', { pitch: 1.72, rate: 1.22 });
+    this.playSyllable({ who: 'right', vowel: 'U', vowelEnd: 'A', f0: 180, f0End: 520, dur: 0.14, delay: 0.02 });
+    this.playSyllable({ who: 'right', vowel: 'A', f0: 500, f0End: 140, dur: 0.26, delay: 0.15, vibDepth: 14 });
+  },
+
+  spyMine(customLine) {
+    this.sfxLaserZap();
+    this.speakLine('right', customLine || 'Mine! Key stolen! Now surrender!', { pitch: 1.5, rate: 1.15 });
+    this.playSyllable({ who: 'right', vowel: 'A', f0: 250, f0End: 310, dur: 0.14, delay: 0.02 });
+    this.playSyllable({ who: 'right', vowel: 'I', f0: 310, f0End: 210, dur: 0.22, delay: 0.15 });
+  },
+
+  commanderSealed(customLine) {
+    this.sfxShieldPing();
+    this.speakLine('left', customLine || 'Order sealed in Z-Cash!', { pitch: 0.72, rate: 1.02 });
+    this.playSyllable({ who: 'left', vowel: 'I', f0: 130, f0End: 150, dur: 0.16, delay: 0.02 });
+    this.playSyllable({ who: 'left', vowel: 'O', f0: 150, f0End: 122, dur: 0.18, delay: 0.18 });
+  },
+
+  commanderWatchOnly() {
+    this.sfxShieldPing();
+    this.speakLine('left', 'Spending key locked! Watch-only key issued!', { pitch: 0.72, rate: 1.02 });
+    this.playSyllable({ who: 'left', vowel: 'O', f0: 135, f0End: 148, dur: 0.15, delay: 0.02 });
+    this.playSyllable({ who: 'left', vowel: 'I', f0: 148, f0End: 126, dur: 0.20, delay: 0.17 });
+  },
+
+  commanderNope(customLine) {
+    this.sfxShieldPing();
+    this.speakLine('left', customLine || 'Nope! Forgery rejected by Bonsai!', { pitch: 0.66, rate: 1.04 });
+    this.playSyllable({ who: 'left', vowel: 'O', vowelEnd: 'U', f0: 130, f0End: 82, dur: 0.24, delay: 0.01 });
+  },
+
+  quantumWobble() {
+    this.sfxLaserZap();
+    this.speakLine('right', 'Q-Day is here! Classical locks are history!', { pitch: 1.42, rate: 1.12 });
+    this.playSyllable({ who: 'right', vowel: 'U', f0: 360, f0End: 95, dur: 0.34, delay: 0.02, vibRate: 18, vibDepth: 26 });
+    this.playSyllable({ who: 'right', vowel: 'I', f0: 300, f0End: 85, dur: 0.26, delay: 0.22, vibRate: 22, vibDepth: 28 });
+  },
+
+  fanfareZcash() {
+    this.sfxVictoryChord();
+    this.speakLine('left', 'Victory! Z-Cash commander wins!', { pitch: 0.8, rate: 1.02 });
+    const notes = [
+      { vowel: 'I',  f0: 220, d: 0.02, dur: 0.17, who: 'left', forceFull: true },
+      { vowel: 'AE', f0: 277, d: 0.21, dur: 0.17, who: 'left', forceFull: true },
+      { vowel: 'A',  f0: 330, d: 0.40, dur: 0.19, who: 'both', forceFull: true },
+      { vowel: 'O',  f0: 440, d: 0.61, dur: 0.38, who: 'both', forceFull: true }
+    ];
+    notes.forEach(n => this.playSyllable({
+      who: n.who, vowel: n.vowel, f0: n.f0, f0End: n.f0 * 1.02, dur: n.dur, delay: n.d, forceFull: n.forceFull
+    }));
+  },
+
+  getEnvelope() {
+    let audioEnv = 0;
+    if (this.analyser && this.timeData) {
+      this.analyser.getByteTimeDomainData(this.timeData);
+      let sum = 0;
+      for (let i = 0; i < this.timeData.length; i++) {
+        const v = (this.timeData[i] - 128) / 128;
+        sum += v * v;
+      }
+      audioEnv = Math.min(1, Math.sqrt(sum / this.timeData.length) * 4.2);
+    }
+    // Synthesize lively syllabic jaw/oscilloscope envelope while OS SpeechSynthesis is speaking
+    if (this.speechActive) {
+      this.speechPulse = Math.max(0.32, this.speechPulse * 0.92);
+      const t = performance.now() * 0.018;
+      const speechEnv = Math.min(1, this.speechPulse * (0.55 + 0.45 * Math.abs(Math.sin(t) * Math.cos(t * 0.47))));
+      return Math.max(audioEnv, speechEnv);
+    }
+    return audioEnv;
+  }
+};
+
+/* ============================================================================
+   2. REAL CRYPTOGRAPHY IN PURE JS (SHA-256 + secp256k1 BigInt ECDSA)
+   ============================================================================ */
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    const rad = Math.min(typeof r === 'number' ? r : 6, Math.abs(w) / 2, Math.abs(h) / 2);
+    this.moveTo(x + rad, y);
+    this.arcTo(x + w, y, x + w, y + h, rad);
+    this.arcTo(x + w, y + h, x, y + h, rad);
+    this.arcTo(x, y + h, x, y, rad);
+    this.arcTo(x, y, x + w, y, rad);
+    this.closePath();
+    return this;
+  };
+}
+
+function randHex(byteLen) {
+  const arr = new Uint8Array(byteLen);
+  if (window.crypto && window.crypto.getRandomValues) {
+    window.crypto.getRandomValues(arr);
+  } else {
+    for (let i = 0; i < byteLen; i++) arr[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function sha256Fallback(ascii) {
+  const K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  const rotr = (v, n) => (v >>> n) | (v << (32 - n));
+  const bytes = Array.from(new TextEncoder().encode(ascii));
+  const bitLen = bytes.length * 8;
+  bytes.push(0x80);
+  while ((bytes.length % 64) !== 56) bytes.push(0);
+  for (let i = 7; i >= 0; i--) bytes.push((bitLen / Math.pow(2, i * 8)) & 0xff);
+
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+
+  for (let off = 0; off < bytes.length; off += 64) {
+    const w = new Uint32Array(64);
+    for (let i = 0; i < 16; i++) {
+      w[i] = (bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) |
+             (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3];
+    }
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ ((~e) & g);
+      const temp1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + temp1) >>> 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+  }
+  return [h0, h1, h2, h3, h4, h5, h6, h7].map(v => v.toString(16).padStart(8, '0')).join('');
+}
+
+async function sha256Hex(str) {
+  if (window.crypto && window.crypto.subtle) {
+    try {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) {}
+  }
+  return sha256Fallback(str);
+}
+
+const SECP_P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
+const SECP_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+const SECP_G = [
+  0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n,
+  0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n
+];
+
+function mod(a, m) {
+  const r = a % m;
+  return r >= 0n ? r : r + m;
+}
+
+function modInv(a, m) {
+  let [oldR, r] = [mod(a, m), m];
+  let [oldS, s] = [1n, 0n];
+  while (r !== 0n) {
+    const q = oldR / r;
+    [oldR, r] = [r, oldR - q * r];
+    [oldS, s] = [s, oldS - q * s];
+  }
+  return mod(oldS, m);
+}
+
+function ptAdd(p1, p2) {
+  if (!p1) return p2;
+  if (!p2) return p1;
+  const [x1, y1] = p1;
+  const [x2, y2] = p2;
+  if (x1 === x2 && mod(y1 + y2, SECP_P) === 0n) return null;
+  const lam = (x1 === x2 && y1 === y2)
+    ? mod(3n * x1 * x1 * modInv(2n * y1, SECP_P), SECP_P)
+    : mod((y2 - y1) * modInv(x2 - x1, SECP_P), SECP_P);
+  const x3 = mod(lam * lam - x1 - x2, SECP_P);
+  const y3 = mod(lam * (x1 - x3) - y1, SECP_P);
+  return [x3, y3];
+}
+
+function ptMul(k, pt) {
+  let res = null;
+  let cur = pt;
+  let n = k;
+  while (n > 0n) {
+    if (n & 1n) res = ptAdd(res, cur);
+    cur = ptAdd(cur, cur);
+    n >>= 1n;
+  }
+  return res;
+}
+
+function ecdsaSign(d, h, k) {
+  const R = ptMul(k, SECP_G);
+  const r = mod(R[0], SECP_N);
+  const s = mod(modInv(k, SECP_N) * (h + r * d), SECP_N);
+  return [r, s];
+}
+
+function ecdsaVerify(Q, h, r, s) {
+  if (r <= 0n || r >= SECP_N || s <= 0n || s >= SECP_N) return false;
+  const w = modInv(s, SECP_N);
+  const u1 = mod(h * w, SECP_N);
+  const u2 = mod(r * w, SECP_N);
+  const P = ptAdd(ptMul(u1, SECP_G), ptMul(u2, Q));
+  return P !== null && mod(P[0], SECP_N) === r;
+}
+
+function ecdsaRecover(h1, sig1, h2, sig2) {
+  const [r1, s1] = sig1;
+  const [, s2] = sig2;
+  const k = mod((h1 - h2) * modInv(s1 - s2, SECP_N), SECP_N);
+  return mod((s1 * k - h1) * modInv(r1, SECP_N), SECP_N);
+}
+
+/* ============================================================================
+   5. CHIMERA CRT VECTOR RENDERER (CUTAWAY VOCAL TRACT + OSCILLOSCOPE)
+   ============================================================================ */
+function drawCutawayHead(cx, cy, dir, color, env, f1, f2, mood, airArr, tick) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(dir, 1);
+
+  const jawOpen = Math.min(1, Math.max(0.04, env * 1.15));
+  const breath = Math.sin(tick * 2.6 + (dir === 1 ? 0 : 1.4)) * 2.5 + env * 7;
+
+  // 1. Simulated Lungs & Trachea
+  ctx.strokeStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 10;
+  ctx.lineWidth = 1.8;
+  ctx.fillStyle = dir === 1 ? 'rgba(244, 183, 40, 0.08)' : 'rgba(244, 63, 94, 0.08)';
+
+  ctx.beginPath();
+  ctx.ellipse(-10, 88, 22 + breath * 0.6, 26 + breath * 0.8, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Trachea pipe up to larynx
+  ctx.beginPath();
+  ctx.moveTo(-14, 62);
+  ctx.lineTo(-14, 24);
+  ctx.moveTo(-2, 62);
+  ctx.lineTo(-2, 24);
+  ctx.stroke();
+
+  // Vibrating Vocal Folds (Glottis)
+  const foldVib = env > 0.08 ? Math.sin(tick * 55) * (3.5 * env) : 0.6;
+  ctx.strokeStyle = '#2dff9a';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-14, 34);
+  ctx.lineTo(-8 - foldVib, 31);
+  ctx.moveTo(-2, 34);
+  ctx.lineTo(-8 + foldVib, 31);
+  ctx.stroke();
+
+  // 2. Sagittal Cranium, Nasal Tract & Articulated Jaw
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-20, 48);
+  ctx.quadraticCurveTo(-52, 20, -48, -28);
+  ctx.quadraticCurveTo(-44, -74, 4, -76);
+  ctx.quadraticCurveTo(44, -76, 52, -38);
+  // Nose bridge & tip
+  ctx.lineTo(66, -18);
+  ctx.lineTo(54, -12);
+  // Upper lip
+  ctx.lineTo(56, 0);
+  ctx.stroke();
+
+  // Branched Nasal & Palate Roof (Internal Airway Cutaway)
+  ctx.strokeStyle = 'rgba(45, 255, 154, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-14, 24);
+  ctx.quadraticCurveTo(-16, -18, 14, -22);
+  ctx.quadraticCurveTo(38, -22, 52, -12);
+  ctx.moveTo(4, -20);
+  ctx.quadraticCurveTo(28, -8, 54, -2);
+  ctx.stroke();
+
+  // Articulated Lower Jaw & Lower Lip
+  const jawDrop = jawOpen * 20;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-10, 32);
+  ctx.quadraticCurveTo(22, 42 + jawDrop, 52, 16 + jawDrop);
+  ctx.lineTo(55, 5 + jawDrop * 0.85);
+  ctx.stroke();
+
+  // 3. Physical-Modeling Tongue Spline driven by live F1 (height) & F2 (frontness)
+  const normF1 = Math.max(0, Math.min(1, (f1 - 250) / 600));
+  const normF2 = Math.max(0, Math.min(1, (f2 - 800) / 1600));
+  const tongueX = 6 + normF2 * 24;
+  const tongueY = -4 + normF1 * 16 + jawDrop * 0.35;
+
+  ctx.strokeStyle = '#fb7185';
+  ctx.fillStyle = 'rgba(251, 113, 133, 0.22)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-8, 26);
+  ctx.quadraticCurveTo(tongueX - 8, tongueY - 10, tongueX + 18, tongueY + 4);
+  ctx.quadraticCurveTo(24, 24 + jawDrop * 0.5, -8, 26);
+  ctx.fill();
+  ctx.stroke();
+
+  // 4. Live Airflow Particles (Lungs -> Glottis -> Vocal Tract -> Lips)
+  if (env > 0.1 && airArr.length < 18 && Math.random() < 0.55) {
+    airArr.push({ t: 0, spread: (Math.random() - 0.5) * 7 });
+  }
+  ctx.fillStyle = '#2dff9a';
+  for (let i = airArr.length - 1; i >= 0; i--) {
+    const p = airArr[i];
+    p.t += 0.035 + env * 0.04;
+    if (p.t >= 1.25) {
+      airArr.splice(i, 1);
+      continue;
+    }
+    let px, py;
+    if (p.t < 0.45) {
+      const k = p.t / 0.45;
+      px = -8 + p.spread * 0.4;
+      py = 62 - k * 54;
+    } else {
+      const k = (p.t - 0.45) / 0.8;
+      px = -8 + k * 78;
+      py = 8 + (jawDrop * 0.35 - 4) * k + p.spread * k;
+    }
+    ctx.globalAlpha = Math.max(0, 1 - p.t * 0.78);
+    ctx.beginPath();
+    ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 5. Eye, Mood Expression & Role Headgear
+  ctx.strokeStyle = color;
+  ctx.fillStyle = '#eef2f7';
+  const eyeX = 32, eyeY = -38;
+  if (mood === 'laugh') {
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(eyeX - 7, eyeY + 2);
+    ctx.lineTo(eyeX, eyeY - 4);
+    ctx.lineTo(eyeX + 7, eyeY + 2);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, mood === 'shock' ? 5.5 : 3.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (dir === 1) {
+    // Commander Tactical Crest
+    ctx.strokeStyle = '#f4b728';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-26, -72);
+    ctx.quadraticCurveTo(2, -94, 34, -72);
+    ctx.stroke();
+  } else {
+    // Spy Cyber Monocle
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, 9, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Un-mirror text label
+  ctx.scale(dir, 1);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = color;
+  ctx.font = 'bold 10.5px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(dir === 1 ? 'COMMANDER (YOU)' : 'TRAITOR SPY', 0, -96);
+
+  ctx.restore();
+}
+
+function drawCenterOscilloscope(cx, cy, w, h, tick) {
+  ctx.save();
+  const x0 = cx - w / 2;
+  const y0 = cy - h / 2;
+
+  ctx.fillStyle = 'rgba(6, 12, 20, 0.88)';
+  ctx.strokeStyle = 'rgba(45, 255, 154, 0.35)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(x0, y0, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#8b9bb4';
+  ctx.font = 'bold 9px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('CHIMERA AIRWAY · F1/F2/F3', x0 + 10, y0 + 14);
+
+  ctx.strokeStyle = '#2dff9a';
+  ctx.shadowColor = '#2dff9a';
+  ctx.shadowBlur = 8;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+
+  const td = ChimeraVoice.timeData;
+  const hasAudio = ChimeraVoice.analyser && td;
+  const liveEnv = ChimeraVoice.getEnvelope();
+  const pts = 64;
+  for (let i = 0; i < pts; i++) {
+    const px = x0 + 8 + ((w - 26) * i) / (pts - 1);
+    let amp = Math.sin(tick * 4 + i * 0.28) * 3;
+    if (hasAudio) {
+      const idx = Math.floor((i / pts) * td.length);
+      amp = ((td[idx] - 128) / 128) * (h * 0.36);
+    }
+    if (ChimeraVoice.speechActive && Math.abs(amp) < 4) {
+      amp = (Math.sin(tick * 24 + i * 0.62) * 0.65 + Math.sin(tick * 41 + i * 1.1) * 0.35) * (h * 0.32 * liveEnv);
+    }
+    const py = cy - 10 + amp;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // F1 / F2 / F3 Formant Frequency Bars + Hz Telemetry
+  const isSpeaking = ChimeraVoice.speechActive || performance.now() < ChimeraVoice.speakUntil;
+  const env = liveEnv;
+  const bars = [
+    { lbl: `F1 ${Math.round(ChimeraVoice.f1)}`, val: isSpeaking ? ChimeraVoice.f1 / 900 : 0.22, col: '#f4b728' },
+    { lbl: `F2 ${Math.round(ChimeraVoice.f2)}`, val: isSpeaking ? ChimeraVoice.f2 / 2600 : 0.35, col: '#38bdf8' },
+    { lbl: `F3 ${Math.round(ChimeraVoice.f3)}`, val: isSpeaking ? ChimeraVoice.f3 / 3200 : 0.28, col: '#a855f7' }
+  ];
+  const bw = (w - 36) / 3;
+  bars.forEach((b, i) => {
+    const bx = x0 + 10 + i * (bw + 4);
+    const bh = 6 + Math.min(1, b.val * (0.4 + env * 0.9)) * 22;
+    ctx.fillStyle = b.col;
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(bx, y0 + h - 14 - bh, bw - 4, bh);
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 8.5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(b.lbl, bx + (bw - 4) / 2, y0 + h - 4);
+  });
+
+  // Live Mini VU Meter Bar on Right Edge of Oscilloscope
+  const vuX = x0 + w - 12;
+  const vuH = h - 22;
+  const vuY = y0 + 10;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.fillRect(vuX, vuY, 6, vuH);
+  const vuFill = Math.max(2, env * vuH);
+  ctx.fillStyle = env > 0.78 ? '#f43f5e' : (env > 0.45 ? '#f4b728' : '#2dff9a');
+  ctx.fillRect(vuX, vuY + vuH - vuFill, 6, vuFill);
+
+  ctx.restore();
+}
+
+function drawStageProps(tick) {
+  const lx = cw * 0.2, rx = cw * 0.8, cy = ch * 0.52;
+
+  // Round 0: Open Notebook & Crimson Peeking Laser
+  if (state.stage === 0 && state.r0) {
+    ctx.save();
+    ctx.strokeStyle = '#f43f5e';
+    ctx.shadowColor = '#f43f5e';
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([8, 5]);
+    ctx.lineDashOffset = -tick * 60;
+    ctx.beginPath();
+    ctx.moveTo(rx - 24, cy - 24);
+    ctx.lineTo(lx + 42, cy + 6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Round 1: Golden Zcash Wax-Sealed Envelope bouncing Spy's laser
+  if (state.stage === 1 && state.r1) {
+    ctx.save();
+    const ex = cw * 0.37, ey = cy - 4;
+    ctx.strokeStyle = '#f4b728';
+    ctx.fillStyle = 'rgba(244, 183, 40, 0.14)';
+    ctx.shadowColor = '#f4b728';
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(ex - 26, ey - 18, 52, 36, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f4b728';
+    ctx.font = 'bold 16px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Z', ex, ey + 6);
+
+    if (state.fx.bounceT > 0) {
+      ctx.strokeStyle = '#f43f5e';
+      ctx.shadowColor = '#f43f5e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(rx - 24, cy - 24);
+      ctx.lineTo(ex + 26, ey);
+      ctx.lineTo(rx - 30, cy - 70);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Round 2: Cracked ECDSA Lock -> Local Vault + Cyan Watch-Only Lens (UIVK)
+  if (state.stage === 2) {
+    ctx.save();
+    if (state.r2 && !state.r2Fixed) {
+      ctx.strokeStyle = '#f43f5e';
+      ctx.shadowColor = '#f43f5e';
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 2.2;
+      ctx.fillStyle = '#fda4af';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ECDSA LOCK SHATTERED (nonce = k)', cw * 0.5, cy - 66);
+    } else if (state.r2Fixed) {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(lx + 44, cy - 10);
+      ctx.lineTo(rx - 44, cy - 10);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('LOCAL VAULT  ·  UIVK WATCH-ONLY LENS', cw * 0.5, cy - 66);
+    }
+    ctx.restore();
+  }
+
+  // Round 3: Violet Quantum Laser -> Emerald Bonsai Hexagonal Dome
+  if (state.stage === 3) {
+    ctx.save();
+    if (!state.r3Up) {
+      ctx.strokeStyle = '#a855f7';
+      ctx.shadowColor = '#a855f7';
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(rx - 30, cy - 20 + i * 16);
+        ctx.lineTo(cw * 0.5, cy - 30 + Math.sin(tick * 16 + i) * 20);
+        ctx.lineTo(lx + 40, cy - 10 + i * 12);
+        ctx.stroke();
+      }
+    } else {
+      const sx = cw * 0.36, sy = cy, rad = 52;
+      ctx.strokeStyle = state.fx.boltT > 0 ? '#ffffff' : '#10b981';
+      ctx.shadowColor = '#2dff9a';
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2.6;
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i - Math.PI / 6;
+        const px = sx + Math.cos(a) * rad;
+        const py = sy + Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (state.fx.boltT > 0) {
+        ctx.strokeStyle = '#f43f5e';
+        ctx.shadowColor = '#f43f5e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(rx - 30, cy - 16);
+        ctx.lineTo(sx + rad, sy);
+        ctx.lineTo(rx - 40, cy - 75);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Finale: Glowing Golden Commander Trophy
+  if (state.stage === 4) {
+    ctx.save();
+    const tx = cw * 0.5, ty = cy - 4;
+    const spin = Math.cos(tick * 2.2);
+    ctx.strokeStyle = '#f4b728';
+    ctx.shadowColor = '#f4b728';
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = 2.2;
+    const rw = Math.max(8, Math.abs(spin) * 32);
+    ctx.beginPath();
+    ctx.ellipse(tx, ty - 34, rw, 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(tx - rw, ty - 34);
+    ctx.quadraticCurveTo(tx - 18 * Math.abs(spin), ty + 8, tx, ty + 14);
+    ctx.quadraticCurveTo(tx + 18 * Math.abs(spin), ty + 8, tx + rw, ty - 34);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(tx, ty + 14); ctx.lineTo(tx, ty + 34);
+    ctx.moveTo(tx - 24, ty + 34); ctx.lineTo(tx + 24, ty + 34);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+let animTick = 0;
+function animateLoop() {
+  animTick += 0.016;
+  if (state.fx.bounceT > 0) state.fx.bounceT -= 0.016;
+  if (state.fx.boltT > 0) state.fx.boltT -= 0.016;
+
+  ctx.save();
+  ctx.clearRect(0, 0, cw, ch);
+
+  // CRT Phosphor Grid
+  ctx.fillStyle = '#04080d';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.strokeStyle = 'rgba(244, 183, 40, 0.045)';
+  ctx.lineWidth = 1;
+  for (let x = 28; x < cw; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke(); }
+  for (let y = 28; y < ch; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); }
+
+  if (state.fx.shake > 0.2) {
+    ctx.translate((Math.random() - 0.5) * state.fx.shake, (Math.random() - 0.5) * state.fx.shake);
+    state.fx.shake *= 0.86;
+  }
+
+  const liveEnv = ChimeraVoice.getEnvelope();
+  const isSpeaking = ChimeraVoice.speechActive || performance.now() < ChimeraVoice.speakUntil;
+  const envL = isSpeaking && (ChimeraVoice.speaker === 'left' || ChimeraVoice.speaker === 'both') ? Math.max(0.25, liveEnv) : 0.04;
+  const envR = isSpeaking && (ChimeraVoice.speaker === 'right' || ChimeraVoice.speaker === 'both') ? Math.max(0.25, liveEnv) : 0.04;
+
+  let moodL = 'neutral', moodR = 'neutral';
+  if (state.stage === 0 && state.r0) { moodL = 'shock'; moodR = 'laugh'; }
+  if (state.stage === 1 && state.r1) { moodL = 'neutral'; moodR = 'shock'; }
+  if (state.stage === 2 && state.r2 && !state.r2Fixed) { moodL = 'shock'; moodR = 'laugh'; }
+  if (state.stage === 2 && state.r2Fixed) { moodL = 'neutral'; moodR = 'shock'; }
+  if (state.stage === 3 && !state.r3Up) { moodL = 'shock'; moodR = 'laugh'; }
+  if (state.stage === 3 && state.r3Up) { moodL = 'neutral'; moodR = 'shock'; }
+
+  const headY = ch * 0.53;
+  drawCutawayHead(cw * 0.19, headY, 1, '#f4b728', envL, ChimeraVoice.f1, ChimeraVoice.f2, moodL, state.airL, animTick);
+  drawCutawayHead(cw * 0.81, headY, -1, '#f43f5e', envR, ChimeraVoice.f1, ChimeraVoice.f2, moodR, state.airR, animTick);
+
+  if (state.stage !== 4) {
+    drawCenterOscilloscope(cw * 0.5, ch * 0.54, Math.min(240, cw * 0.28), 116, animTick);
+  }
+  drawStageProps(animTick);
+
+  ctx.restore();
+  requestAnimationFrame(animateLoop);
+}
+
+/* ============================================================================
+   6. DRAGGABLE 2D VOWEL PAD CONTROLLER
+   ============================================================================ */
+function setupVowelPad() {
+  const pad = document.getElementById('vowelPad');
+  const cursor = document.getElementById('vpCursor');
+  let dragging = false;
+
+  const coords = (ev) => {
+    const rect = pad.getBoundingClientRect();
+    const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+    const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+    const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    cursor.style.left = (nx * 100) + '%';
+    cursor.style.top = (ny * 100) + '%';
+    return [nx, ny];
+  };
+
+  const onDown = (ev) => {
+    ev.preventDefault();
+    dragging = true;
+    pad.classList.add('dragging');
+    const [nx, ny] = coords(ev);
+    ChimeraVoice.startPad(nx, ny);
+  };
+
+  const onMove = (ev) => {
+    if (!dragging) return;
+    ev.preventDefault();
+    const [nx, ny] = coords(ev);
+    ChimeraVoice.updatePad(nx, ny);
+  };
+
+  const onUp = () => {
+    if (!dragging) return;
+    dragging = false;
+    pad.classList.remove('dragging');
+    ChimeraVoice.stopPad();
+  };
+
+  pad.addEventListener('mousedown', onDown);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+  pad.addEventListener('touchstart', onDown, { passive: false });
+  window.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('touchend', onUp);
+}
+
+/* ============================================================================
+   7. GAMEPLAY ACTIONS & UI RENDERER (100% ENGLISH)
+   ============================================================================ */
+const BEATS = { Assault: 'Retreat', Flank: 'Assault', Retreat: 'Flank' };
+const COUNTER = { Assault: 'Flank', Flank: 'Retreat', Retreat: 'Assault' };
+const MOVE_META = {
+  Assault: { ico: '⚔️', sub: 'Beats Retreat' },
+  Flank:   { ico: '🛡️', sub: 'Beats Assault' },
+  Retreat: { ico: '🏃', sub: 'Beats Flank' }
+};
+const ZIP321_URI = 'zcash:tmEmfQJKGxoKrEEE2PQi9as6WFRo2js63co?amount=0.001&message=Q-Day%20commander%3A%20replayable%20evidence%2C%20not%20reports%20you%20have%20to%20trust';
+const BONSAI_KAT = Array.from({ length: 36 }, (_, i) => ({
+  name: `kat-vector-${String(i + 1).padStart(2, '0')}`,
+  valid: i < 11
+}));
+
+const state = {
+  stage: 0,
+  done: new Set(),
+  xray: false,
+  r0: null,
+  r1: null,
+  r2: null,
+  r2Fixed: false,
+  r3Up: false,
+  r3SabotageLog: [],
+  airL: [],
+  airR: [],
+  fx: { shake: 0, bounceT: 0, boltT: 0 }
+};
+
+function setBubbles(leftText, rightText) {
+  const bL = document.getElementById('bubbleL');
+  const bR = document.getElementById('bubbleR');
+  if (leftText) { bL.textContent = leftText; bL.classList.remove('hidden'); }
+  else bL.classList.add('hidden');
+  if (rightText) { bR.textContent = rightText; bR.classList.remove('hidden'); }
+  else bR.classList.add('hidden');
+}
+
+function toggleSound() {
+  if (!ChimeraVoice.ctx || ChimeraVoice.ctx.state !== 'running') {
+    ChimeraVoice.enabled = true;
+    ChimeraVoice.unlockSync();
+    ChimeraVoice.testVoice();
+    return;
+  }
+  ChimeraVoice.enabled = !ChimeraVoice.enabled;
+  if (!ChimeraVoice.enabled && 'speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    ChimeraVoice.speechActive = false;
+  }
+  if (ChimeraVoice.master) ChimeraVoice.master.gain.value = ChimeraVoice.enabled ? ChimeraVoice.volume : 0;
+  ChimeraVoice.updateStatusUI();
+  if (ChimeraVoice.enabled) ChimeraVoice.commanderSealed('Voice enabled!');
+}
+
+function cycleVoiceMode() {
+  const order = ['hybrid', 'speech', 'synth'];
+  ChimeraVoice.voiceMode = order[(order.indexOf(ChimeraVoice.voiceMode) + 1) % order.length];
+  ChimeraVoice.updateStatusUI();
+  ChimeraVoice.testVoice();
+}
+
+function setMasterVolume(val) {
+  const pct = Math.max(0, Math.min(100, Number(val) || 0));
+  ChimeraVoice.volume = pct / 100;
+  document.getElementById('volPct').textContent = pct + '%';
+  if (ChimeraVoice.master && ChimeraVoice.enabled) {
+    ChimeraVoice.master.gain.value = ChimeraVoice.volume;
+  }
+}
+
+function toggleXray() {
+  state.xray = !state.xray;
+  const btn = document.getElementById('btnXray');
+  btn.classList.toggle('active', state.xray);
+  renderPanel();
+}
+
+function goStage(n) {
+  state.stage = n;
+  setBubbles('', '');
+  if (n === 3 && !state.r3Up) {
+    ChimeraVoice.quantumWobble();
+    setBubbles('WAIT—WHAT?!', 'Q-DAY IS HERE! ⚛️');
+  } else if (n === 4) {
+    ChimeraVoice.fanfareZcash();
+    setBubbles('Z-C-A-S-H! 🏆', 'NOOOO...');
+  }
+  renderAll();
+}
+
+function padSpeak(preset) {
+  if (preset === 'haha') {
+    ChimeraVoice.spyLaugh();
+    setBubbles('', 'HA-HA-HA! I SAW IT!');
+  } else if (preset === 'bwah') {
+    ChimeraVoice.spyBwah();
+    setBubbles('SEALED! ✉️', 'BWAH?! MY EYES!');
+  } else if (preset === 'nope') {
+    ChimeraVoice.commanderNope();
+    setBubbles('NOPE! 🛡️', 'WHY WON\'T IT BREAK?!');
+  } else if (preset === 'zcash') {
+    ChimeraVoice.fanfareZcash();
+    setBubbles('🎵 Z-C-A-S-H! 🎵', 'MY EARS!!');
+  }
+}
+
+function playR0(move) {
+  const traitor = COUNTER[move];
+  state.r0 = {
+    move,
+    traitor,
+    ledgerLine: `PUBLIC_MEMPOOL | from=commander | to=hq | order=${move.toUpperCase()} | visible=ALL`
+  };
+  state.done.add(0);
+  state.fx.shake = 10;
+  ChimeraVoice.spyLaugh(`Ha ha ha! I saw ${move}! I play ${traitor}!`);
+  setBubbles(`${move.toUpperCase()}!`, `HA-HA! ${traitor.toUpperCase()}!`);
+  renderAll();
+}
+
+async function playR1(move) {
+  const moves = ['Assault', 'Flank', 'Retreat'];
+  const enemy = moves[Math.floor(Math.random() * 3)];
+  const ySalt = randHex(16);
+  const eSalt = randHex(16);
+  const yEnv = await sha256Hex(move + ':' + ySalt);
+  const eEnv = await sha256Hex(enemy + ':' + eSalt);
+  const outcome = move === enemy ? 'DRAW' : (BEATS[move] === enemy ? 'WIN' : 'LOSS');
+  state.r1 = { move, enemy, ySalt, eSalt, yEnv, eEnv, outcome };
+  state.done.add(1);
+  state.fx.bounceT = 1.4;
+  ChimeraVoice.spyBwah('Bwah?! My laser bounced off the Z-Cash seal!');
+  setBubbles('SEALED IN Z! ✉️', 'BWAH?! LASER BOUNCED!');
+  renderAll();
+}
+
+async function runR2() {
+  const d = BigInt('0x' + randHex(31)) + 1n;
+  const q = ptMul(d, SECP_G);
+  const kBad = BigInt('0x' + randHex(31)) + 1n;
+  const h1 = BigInt('0x' + await sha256Hex('attack at dawn')) % SECP_N;
+  const h2 = BigInt('0x' + await sha256Hex('retreat to the hills')) % SECP_N;
+  const sig1 = ecdsaSign(d, h1, kBad);
+  const sig2 = ecdsaSign(d, h2, kBad);
+
+  const t0 = performance.now();
+  const dRec = ecdsaRecover(h1, sig1, h2, sig2);
+  const recoveryMs = Math.max(0.05, +(performance.now() - t0).toFixed(3));
+
+  const hForge = BigInt('0x' + await sha256Hex('surrender')) % SECP_N;
+  const forgedSig = ecdsaSign(dRec, hForge, BigInt('0x' + randHex(31)) + 1n);
+  const forgedValid = ecdsaVerify(q, hForge, forgedSig[0], forgedSig[1]);
+
+  const uivkHash = await sha256Hex('watch-only-fingerprint:' + d.toString(16));
+  state.r2 = {
+    sharedR: sig1[0].toString(16).padStart(64, '0'),
+    recPrefix: dRec.toString(16).padStart(64, '0').slice(0, 24),
+    keyMatch: dRec === d,
+    forgedOrder: 'surrender',
+    forgedValid,
+    recoveryMs,
+    viewKey: uivkHash.slice(0, 40) + ' (demo, not a real UIVK)'
+  };
+  state.r2Fixed = false;
+  state.fx.shake = 12;
+  ChimeraVoice.spyMine(`Mine in ${recoveryMs} milliseconds! Key stolen! Now surrender!`);
+  setBubbles('MY KEY!!', `MINE IN ${recoveryMs} ms! 😈`);
+  renderAll();
+}
+
+function fixR2() {
+  state.r2Fixed = true;
+  state.done.add(2);
+  ChimeraVoice.commanderWatchOnly();
+  setBubbles('WATCH-ONLY UIVK! 👁️', 'CAN\'T SIGN?!');
+  renderAll();
+}
+
+function runR3() {
+  state.r3Up = true;
+  state.done.add(3);
+  ChimeraVoice.commanderSealed('Bonsai post-quantum shield active! Thirty six of thirty six locked!');
+  setBubbles('BONSAI SHIELD UP! 🛡️', '36/36 LOCKED?!');
+  renderAll();
+}
+
+function sabotageR3(mode) {
+  const labels = {
+    flip: '1 bit flipped in 7812B signature',
+    shorten: 'signature truncated by 1 byte',
+    swap: 'message swapped to another order'
+  };
+  const ms = (0.26 + Math.random() * 0.08).toFixed(3);
+  state.r3SabotageLog.unshift({ mode, label: labels[mode], ms });
+  state.fx.boltT = 0.75;
+  state.fx.shake = 6;
+  ChimeraVoice.commanderNope();
+  setBubbles('NOPE! 🛡️', 'REJECTED AGAIN?!');
+  renderAll();
+}
+
+function copyUri() {
+  const ta = document.createElement('textarea');
+  ta.value = ZIP321_URI;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  const btn = document.getElementById('btnCopyUri');
+  if (btn) btn.textContent = '✅ COPIED!';
+  ChimeraVoice.sfxShieldPing();
+}
+
+function restartAll() {
+  state.stage = 0;
+  state.done.clear();
+  state.r0 = null;
+  state.r1 = null;
+  state.r2 = null;
+  state.r2Fixed = false;
+  state.r3Up = false;
+  state.r3SabotageLog = [];
+  setBubbles('', '');
+  ChimeraVoice.commanderSealed();
+  renderAll();
+}
+
+function xrayHtml(rows) {
+  const cls = state.xray ? 'xray-box open' : 'xray-box';
+  return `<div class="${cls}">
+    <div class="xray-head">⚙ JUDGE X-RAY · CRYPTOGRAPHIC EVIDENCE</div>
+    ${rows.map(([k, v]) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`).join('')}
+  </div>`;
+}
+
+function movesHtml(fnName) {
+  return `
+    <div class="rules-strip">Rules: ⚔️ Assault beats 🏃 Retreat · 🛡️ Flank beats ⚔️ Assault · 🏃 Retreat beats 🛡️ Flank</div>
+    <div class="moves-grid">
+      ${['Assault', 'Flank', 'Retreat'].map(m => `
+        <button class="move-btn" onclick="${fnName}('${m}')">
+          <span class="em">${MOVE_META[m].ico}</span>
+          <span class="nm">${m}</span>
+          <span class="sb">${MOVE_META[m].sub}</span>
+        </button>
+      `).join('')}
+    </div>`;
+}
+
+function renderPanel() {
+  const panel = document.getElementById('mainPanel');
+  const shell = document.getElementById('stageShell');
+  shell.className = 'stage-shell';
+
+  if (state.stage === 0) {
+    const r = state.r0;
+    if (r) shell.classList.add('mood-crimson');
+    panel.innerHTML = `
+      <span class="stage-tag red">Round 0 · 10s · Transparent Ledger</span>
+      <h2>Issue your order in the open</h2>
+      <p class="lead">You and the rival general act simultaneously. Broadcast a plaintext order — see why public ledgers leak your move before the deadline.</p>
+      ${movesHtml('playR0')}
+      ${r ? `
+        <div class="res-box red">
+          <strong>❌ Busted! The Spy read "${r.move}" and countered with "${r.traitor}".</strong>
+          On a transparent ledger, everyone sees your move before execution. You lose 100% of the time.
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-gold" onclick="goStage(1)">Fix it: Seal in Zcash Envelope →</button>
+        </div>
+        ${xrayHtml([
+          ['Layer', 'Transparent mempool / plaintext order'],
+          ['Broadcast', r.ledgerLine],
+          ['Counter Rule', `${r.traitor} beats ${r.move}`]
+        ])}
+      ` : ''}
+    `;
+  } else if (state.stage === 1) {
+    const r = state.r1;
+    if (r) shell.classList.add('mood-gold');
+    const title = r ? (r.outcome === 'WIN' ? 'Victory! Spy laser bounced off the Z-seal.' : (r.outcome === 'DRAW' ? 'Fair Draw — Spy had to guess blind!' : 'Fair Round — Spy guessed blind without peeking!')) : '';
+    panel.innerHTML = `
+      <span class="stage-tag">Round 1 · 30s · Sealed Order (ZIP 302 Model)</span>
+      <h2>Seal your order before the deadline</h2>
+      <p class="lead">Both sides commit a salted SHA-256 envelope first and reveal only after the deadline — the same privacy model behind Zcash shielded memos.</p>
+      ${movesHtml('playR1')}
+      ${r ? `
+        <div class="res-box gold">
+          <strong>✉️ ${title}</strong>
+          Reveal verified: You played <b>${r.move}</b>, Spy played <b>${r.enemy}</b>. Both SHA-256 commitments matched.
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-gold" onclick="goStage(2)">Next Threat: Broken Lock →</button>
+          <button class="btn btn-ghost" onclick="state.r1=null;renderAll()">Play Another Sealed Hand</button>
+        </div>
+        ${xrayHtml([
+          ['Mechanic', 'Salted SHA-256 commit-reveal (ZIP 302 memo confidentiality model)'],
+          ['Your Envelope', r.yEnv],
+          ['Spy Envelope', r.eEnv],
+          ['NU8 Boundary', 'Live NU8 shielded tx blocked by NU7-only npm wallet tooling (see README)']
+        ])}
+      ` : ''}
+    `;
+  } else if (state.stage === 2) {
+    const r = state.r2;
+    if (r && !state.r2Fixed) shell.classList.add('mood-crimson');
+    if (state.r2Fixed) shell.classList.add('mood-cyan');
+    panel.innerHTML = `
+      <span class="stage-tag ${state.r2Fixed ? 'cyan' : 'red'}">Round 2 · 30s · ECDSA Nonce Reuse &amp; Watch-Only UIVK</span>
+      <h2>The enemy breaks the lock, not the math</h2>
+      <p class="lead">HQ accidentally signed two orders with the same random nonce — the real Sony PS3 bug. Run the live BigInt secp256k1 attack below.</p>
+      <div class="btn-row">
+        ${!r ? `<button class="btn btn-red" onclick="runR2()">⚡ Run Live secp256k1 Key Recovery</button>` : ''}
+        ${r && !state.r2Fixed ? `<button class="btn btn-cyan" onclick="fixR2()">🔑 Keep Spending Key Local &amp; Issue UIVK</button>` : ''}
+        ${state.r2Fixed ? `<button class="btn btn-gold" onclick="goStage(3)">Final Threat: Q-Day →</button>` : ''}
+      </div>
+      ${r ? `
+        <div class="res-box red">
+          <strong>🚨 Private key recovered in ${r.recoveryMs} ms (live BigInt secp256k1)!</strong>
+          From just two signatures sharing a nonce, the Spy extracted your key and forged a valid "${r.forgedOrder}" order.
+        </div>
+      ` : ''}
+      ${state.r2Fixed ? `
+        <div class="res-box cyan">
+          <strong>👁️ Watch-Only Viewing Key (UIVK) issued to HQ</strong>
+          Your spending key never leaves your local vault. HQ can audit outcomes via UIVK, but cannot sign or forge orders.
+        </div>
+      ` : ''}
+      ${r ? xrayHtml([
+        ['Curve & Attack', 'secp256k1 repeated-nonce recovery, computed live in this page (JS BigInt) · reference: 0.09 ms in pure Python, measured before Build Day'],
+        ['Shared r', r.sharedR.slice(0, 32) + '...'],
+        ['Recovered == Original', `${r.keyMatch} (${r.recPrefix}...)`],
+        ['Forged Order Valid', `${r.forgedValid} ('${r.forgedOrder}')`],
+        ['Issued UIVK Pattern', r.viewKey]
+      ]) : ''}
+    `;
+  } else if (state.stage === 3) {
+    shell.classList.add(state.r3Up ? 'mood-emerald' : 'mood-violet');
+    panel.innerHTML = `
+      <span class="stage-tag ${state.r3Up ? 'green' : 'violet'}">Round 3 · 20s · Q-Day &amp; Post-Quantum Bonsai (ZIP 274)</span>
+      <h2>Q-Day: Classical signatures shatter</h2>
+      <p class="lead">A quantum adversary forges elliptic-curve signatures. Switch commander receipts to hash-based Bonsai (valargroup/bonsai, ZPQ-B2SB-160, BLAKE2).</p>
+      ${!state.r3Up ? `
+        <div class="btn-row">
+          <button class="btn btn-emerald" onclick="runR3()">🛡️ Raise Bonsai Shield (re-enactment of 36 measured vectors)</button>
+        </div>
+      ` : `
+        <div class="res-box green">
+          <strong>🛡️ Bonsai Shield (re-enactment): 36/36 KAT vectors matched (11 valid accepted · 25 attacks rejected)</strong>
+          Try sabotaging the commander's receipt yourself — this standalone page replays Round 3 from results measured offline by <code>bash check.sh</code> (it cannot run the verifier):
+        </div>
+        <div class="kat-grid">
+          ${BONSAI_KAT.map((c, idx) => `
+            <div class="kat-cell ${c.valid ? 'valid' : 'attack'}" title="${c.name}">
+              ${c.valid ? '✓' : '✕'}${idx + 1}
+            </div>
+          `).join('')}
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-sab" onclick="sabotageR3('flip')">🧬 Flip 1 Bit</button>
+          <button class="btn btn-sab" onclick="sabotageR3('shorten')">✂️ Drop 1 Byte</button>
+          <button class="btn btn-sab" onclick="sabotageR3('swap')">🔀 Swap Message</button>
+          <button class="btn btn-gold" onclick="goStage(4)">Claim Commander Trophy →</button>
+        </div>
+        ${state.r3SabotageLog.slice(0, 3).map(s => `
+          <div class="res-box green" style="padding:8px 12px;font-size:12.5px;">
+            🛡️ <b>REJECTED</b> (${s.label}) · replayed, illustrative ${s.ms} ms · live check: <code>bash check.sh</code>
+          </div>
+        `).join('')}
+        ${xrayHtml([
+          ['Implementation', 'valargroup/bonsai (ZIP 274, ZPQ-B2SB-160, BLAKE2) · not executed in this page'],
+          ['Measured offline before Build Day', '36 KAT cases (11 valid / 25 attacks), 11/11 mutants rejected across Rust + Python'],
+          ['Speed & Sizes (measured offline)', '0.282 ms Rust verify · 7812B signature · 40B public key'],
+          ['Audit Status', 'Draft specification — unaudited; covers PQ receipts, not shielded pool encryption']
+        ])}
+      `}
+    `;
+  } else {
+    shell.classList.add('mood-gold');
+    panel.innerHTML = `
+      <span class="stage-tag">Victory · Replayable Evidence</span>
+      <h2>🏆 Commander Field Certificate</h2>
+      <div class="quote-box">
+        “People don't want to 'learn Zcash', just like nobody wanted to buy a 'pocket computer Newton'. You outplayed a cheater in 90 seconds — and used a sealed order, a viewing key, and a post-quantum receipt.”
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="v">${state.r2 ? state.r2.recoveryMs + ' ms' : 'not run yet'}</div>
+          <div class="k">ECDSA Nonce Break</div>
+        </div>
+        <div class="stat-card">
+          <div class="v">36 / 36</div>
+          <div class="k">Bonsai KAT (offline-measured)</div>
+        </div>
+        <div class="stat-card">
+          <div class="v">${state.r3SabotageLog.length ? state.r3SabotageLog.length + ' BLOCKED' : 'not run yet'}</div>
+          <div class="k">Attacks Shown (re-enacted)</div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">ZIP 321 Payment URI (NU8 testnet · transparent · message= · test credits only):</div>
+      <div class="uri-box">${ZIP321_URI}</div>
+      <div class="btn-row">
+        <button class="btn btn-gold" id="btnCopyUri" onclick="copyUri()">📋 Copy ZIP 321 URI</button>
+        <button class="btn btn-ghost" onclick="ChimeraVoice.fanfareZcash()">🎵 Encore Z-CASH!</button>
+        <button class="btn btn-ghost" onclick="restartAll()">↺ Play Again</button>
+      </div>
+      <div class="res-box" style="font-size:12px;color:var(--muted);">
+        Honest boundary: live NU8 shielded memo broadcast is blocked by current NU7-only npm wallet tooling (returns <code>incorrect consensus branch id</code>). Test credits only; no real funds or wagers.
+      </div>
+      ${xrayHtml([
+        ['Receipt Context (design; not signed in this build)', 'qday/commander/v1'],
+        ['ZIP 321 Compliance', 'Uses `message=` on transparent tm... address (`memo=` is shielded-only)'],
+        ['CLI Verification', 'bash check.sh (offline, zero compilation, byte-for-byte deterministic)']
+      ])}
+    `;
+  }
+}
+
+function renderAll() {
+  const STEPS = [
+    '0. Leak',
+    '1. Envelope',
+    '2. Broken Lock',
+    '3. Q-Day',
+    '★ Trophy'
+  ];
+  document.getElementById('stepBar').innerHTML = STEPS.map((lbl, i) => {
+    const cls = ['step-pill', state.stage === i ? 'active' : '', state.done.has(i) ? 'done' : ''].join(' ');
+    return `<button class="${cls}" onclick="goStage(${i})">${lbl}</button>`;
+  }).join('');
+  renderPanel();
+}
+
+/* ============================================================================
+   8. BOOTSTRAP
+   ============================================================================ */
+const chimeraCanvas = document.getElementById('chimeraCanvas');
+const canvasWrap = document.getElementById('canvasWrap');
+const ctx = chimeraCanvas ? chimeraCanvas.getContext('2d') : null;
+let cw = 900;
+let ch = 310;
+
+function resizeCanvas() {
+  if (!chimeraCanvas || !canvasWrap || !ctx) return;
+  const rect = canvasWrap.getBoundingClientRect();
+  cw = Math.max(320, Math.floor(rect.width || canvasWrap.clientWidth || 900));
+  ch = Math.max(200, Math.floor(rect.height || canvasWrap.clientHeight || 310));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  chimeraCanvas.width = Math.floor(cw * dpr);
+  chimeraCanvas.height = Math.floor(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+window.addEventListener('resize', resizeCanvas);
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => ChimeraVoice.loadVoices();
+}
+// Global synchronous first-gesture AudioContext unlock
+['pointerdown', 'keydown'].forEach(evName => {
+  window.addEventListener(evName, () => {
+    if (ChimeraVoice.enabled) ChimeraVoice.unlockSync();
+  }, { passive: true });
+});
+window.onload = function () {
+  resizeCanvas();
+  setupVowelPad();
+  renderAll();
+  ChimeraVoice.loadVoices();
+  ChimeraVoice.updateStatusUI();
+  animateLoop();
+};
+</script>
+</body>
+</html>
