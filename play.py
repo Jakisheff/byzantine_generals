@@ -153,8 +153,8 @@ def run(seed=None, auto=False):
         say("first recovery: 0.09 ms (measured on i5-8210Y; timings are fixed in replay mode)")
     say("Your response: the SPENDING key never leaves your desk. The headquarters receives")
     say("only a viewing key (UIVK pattern): it can watch outcomes, it cannot sign orders.")
-    view_key = hashlib.sha256(b"uivk-pattern" + d.to_bytes(32, "big")).hexdigest()[:40]
-    say(f"  watch-only key issued to headquarters: uivk-{view_key}")
+    view_key = hashlib.sha256(b"watch-only-fingerprint" + d.to_bytes(32, "big")).hexdigest()[:40]
+    say(f"  watch-only fingerprint issued to headquarters (demo, not a real UIVK): {view_key}")
     say()
 
     # ---- Round 3: Q-Day ----------------------------------------------------------

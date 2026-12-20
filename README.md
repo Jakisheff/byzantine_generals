@@ -62,7 +62,7 @@ The Bonsai KAT and signature vectors are vendored under `bonsai/` (Apache-2.0, f
 ## 5. Existing Work and AI Disclosure
 
 - **Bonsai reference implementation:** Built upon `valargroup/bonsai` (Apache-2.0). The dual Rust/Python verifier suite and ECDSA nonce-recovery benchmarks were prepared and measured before Build Day. Vendored Bonsai files retain their Apache-2.0 license; the rest of this repository is MIT.
-- **Rule engine lineage:** Incorporates earlier game-rule work from the author's `alashi` project.
+- **Rule engine lineage:** The round-resolution design follows the author's earlier `alashi` project (deterministic, replayable rules); no `alashi` code is included in this repository.
 - **AI assistance:** AI tools were used to accelerate CLI scaffolding, refactoring, and documentation drafting. The author understands and can walk through every line of submitted code and cryptography.
 
 ## 6. Privacy and Limitations
