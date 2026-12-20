@@ -23,7 +23,7 @@
 2. **Round 1 (30s) — Sealed Order (commit-reveal):** You commit a salted SHA-256 envelope before the deadline and reveal after it; an open deterministic engine resolves the round. This is the mechanic a ZIP 302 shielded memo carries on-chain (the live broadcast is blocked, see Section 6).
 3. **Round 2 (30s) — Broken Implementation & Watch-Only Keys:** A live pure-Python `secp256k1` attack recovers a private key from two signatures sharing a `nonce` and forges a valid order. You keep your spending key local and give headquarters a watch-only viewing key (`UIVK`).
 4. **Round 3 (20s) — Q-Day & Bonsai (ZIP 274):** Classical elliptic-curve signatures fail against a quantum adversary; headquarters switches receipts to hash-based post-quantum Bonsai signatures verified across dual implementations.
-5. **Finale:** Commander trophy, a post-quantum Bonsai receipt verified live from the vendored vector set, and a `ZIP 321` payment URI (NU8 testnet, test credits only).
+5. **Finale:** Commander trophy, a post-quantum Bonsai receipt verified live from the vendored vector set, and a `ZIP 321` payment URI (NU8 testnet, transparent address with `message`, test credits only).
 
 ## 3. Submitted Version
 
@@ -38,7 +38,7 @@ Zero compilation, no network access, under 15 seconds, Python 3.8+ standard libr
 bash check.sh
 ```
 
-Expected: a `PASS` summary with per-step timings (ECDSA nonce recovery, 36 Bonsai vectors, 11 mutants rejected). The judge path uses the Python verifier only; the Rust twin from `valargroup/bonsai` was used for cross-checking before Build Day.
+Expected: a `PASS` summary with timings (ECDSA nonce recovery, 36 Bonsai KAT vectors + 3 live mutants rejected, byte-for-byte deterministic game replay). The judge path uses the Python verifier only; the Rust twin from `valargroup/bonsai` was used for cross-checking before Build Day.
 
 To play the 90-second interactive session yourself:
 
@@ -55,7 +55,7 @@ python3 play.py --seed 42 --auto --verify-replay
 The Bonsai KAT and signature vectors are vendored under `bonsai/` (Apache-2.0, from `valargroup/bonsai`); everything runs offline.
 
 **Measured Benchmarks:**
-- **Bonsai dual verifier (`valargroup/bonsai`, ZIP 274, BLAKE2):** 36 reference vectors (11 valid accepted, 25 attacks rejected), 11/11 mutants rejected by both Rust and Python implementations, `0.282 ms` per verification on the Rust reference (`~1.5 ms` in the vendored Python verifier), `7812`-byte signature, `40`-byte public key.
+- **Bonsai dual verifier (`valargroup/bonsai`, ZIP 274, BLAKE2):** 36 reference vectors (11 valid accepted, 25 attacks rejected), 11/11 mutants rejected by both Rust and Python implementations prior to Build Day (3 live mutants re-verified in `check.sh`), `0.282 ms` per verification on the Rust reference (`~1.5 ms` in the vendored Python verifier), `7812`-byte signature, `40`-byte public key.
 - **ECDSA repeated-nonce recovery (`secp256k1`, pure Python):** Private key recovered from two reused-nonce signatures and used to forge a valid order; `0.09 ms` first recovery, `0.115 ms` average over 1,000 runs; zero recovery when nonces differ. Live numbers for the judge's machine are printed by `check.sh`.
 - **Round resolution:** Deterministic open-source calculation verified byte-for-byte on a fixed seed.
 

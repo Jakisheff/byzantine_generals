@@ -16,7 +16,7 @@ Standard library only. Offline. `--seed N --auto` replays deterministically: two
 same seed are byte-for-byte identical (timings are printed only in interactive mode).
 """
 import argparse
-import base64
+import urllib.parse
 import contextlib
 import hashlib
 import io
@@ -194,10 +194,9 @@ def run(seed=None, auto=False):
     say("        | ::|  |   |  |")
     say("        |_::|  \\___|__|")
     say("You sealed the order, kept the spending key, and survived Q-Day.")
-    memo = base64.urlsafe_b64encode(
-        b"Q-Day commander: replayable evidence, not reports you have to trust").rstrip(b"=").decode()
+    message = urllib.parse.quote("Q-Day commander: replayable evidence, not reports you have to trust")
     say("ZIP 321 payment URI (NU8 testnet, transparent, TEST CREDITS ONLY):")
-    say(f"  zcash:{TESTNET_T_ADDR}?amount=0.001&memo={memo}")
+    say(f"  zcash:{TESTNET_T_ADDR}?amount=0.001&message={message}")
     say("No live NU8 shielded broadcast in this build: wallet tooling targets NU7 only (README, Section 6).")
     say()
     say("Replayable evidence of agent decisions: not reports you have to trust.")
