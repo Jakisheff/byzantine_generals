@@ -46,6 +46,12 @@ To play the 90-second interactive session yourself:
 python3 play.py
 ```
 
+To play in the offline browser UI (same Python standard library, live calls to `ecdsa_nonce.py` and `bonsai/verify.py`; binds to `127.0.0.1` only, EN/RU):
+
+```bash
+python3 ui.py
+```
+
 To verify byte-for-byte deterministic replay (runs the seed twice in-process and compares):
 
 ```bash
