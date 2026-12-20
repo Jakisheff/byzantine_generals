@@ -34,6 +34,7 @@
 - **Included Surfaces:**
   - `check.sh`, `play.py`, `ecdsa_nonce.py`, `bonsai_host_check.py`, `bonsai/` — zero-compile offline Python verification suite and deterministic CLI game.
   - `qday_chimera_vector.html` (plus optional local Python bridge `ui.py`) — standalone offline CRT vector browser edition with 60fps sagittal vocal-tract cutaways, Web Audio formant airway synthesis + offline speech synthesis, a draggable 2D Vowel Pad (`F1`/`F2`), in-browser `BigInt` `secp256k1` key recovery, and a Judge X-Ray drawer.
+  - `docs/VISUAL_SPEC.md` (in Russian) — design spec of the visual edition: palette, vocal-tract scene, sound engine, storyboard; the deltas against the implementation are listed at the top.
 
 ## 4. Setup and Testing
 
